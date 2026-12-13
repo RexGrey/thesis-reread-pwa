@@ -291,6 +291,22 @@
       padding: 12px; border-radius: 14px; border: 1px solid var(--line);
       background: var(--surface-soft); display: flex; flex-direction: column; gap: 6px;
     }
+    .lit-meta {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-radius: 14px;
+      background: var(--surface-soft); border: 1px solid var(--line);
+    }
+    .lit-pill {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink-2); font-weight: 500;
+    }
+    .lit-pill.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+    .lit-pill.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+    .lit-pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .lit-warn {
+      font-size: 12px; line-height: 1.55; padding: 9px 11px; border-radius: 11px;
+      background: var(--warn-soft); border-left: 3px solid var(--warn); color: var(--ink-2);
+    }
+    .lit-warn.danger { background: var(--danger-soft); border-left-color: var(--danger); color: var(--danger); font-weight: 600; }
     mark.hl { background: var(--danger-soft); color: var(--danger); padding: 0 4px; border-radius: 5px; font-weight: 700; }
   </style>
 </head>
@@ -639,8 +655,8 @@
       el.addEventListener("pointercancel", endDrag);
 
       const kickerTone = card.deck === "inference" ? "violet"
-        : (card.deck === "evidence" || card.deck === "defense") ? "danger"
-        : card.deck === "wording" ? "warn" : "";
+        : (card.deck === "evidence" || card.deck === "defense" || (card.literature_meta && card.literature_meta.is_danger)) ? "danger"
+        : (card.deck === "wording" || (card.literature_meta && card.literature_meta.read_status === "raw")) ? "warn" : "";
 
       const top = document.createElement("div");
       top.className = "card-top";
@@ -677,6 +693,26 @@
       h.className = "title";
       h.textContent = activeTab ? activeTab.prompt : card.title;
       el.appendChild(h);
+
+      if (card.literature_meta) {
+        const lm = card.literature_meta;
+        const metaWrap = document.createElement("div");
+        metaWrap.className = "lit-meta";
+        const tierCls = lm.is_danger ? "danger" : (lm.evidence_tier === "tier1_case" || lm.evidence_tier === "tier2_theory" ? "accent" : "");
+        const citeCls = lm.citation_rule === "never_cite_as_fact" ? "danger" : (lm.citation_rule === "primary_verified" ? "" : "warn");
+        metaWrap.innerHTML =
+          '<span class="lit-pill ' + tierCls + '">' + escapeHtml(lm.evidence_tier_label) + "</span>" +
+          '<span class="lit-pill ' + citeCls + '">' + escapeHtml(lm.citation_rule_label) + "</span>" +
+          '<span class="lit-pill warn">' + escapeHtml(lm.read_status_label) + "</span>" +
+          '<span class="lit-pill">' + escapeHtml(lm.chapter_tag + (lm.thesis_ref_id ? " · " + lm.thesis_ref_id : "")) + "</span>";
+        el.appendChild(metaWrap);
+        if (lm.warning_callout) {
+          const wEl = document.createElement("div");
+          wEl.className = "lit-warn" + (lm.is_danger ? " danger" : "");
+          wEl.textContent = lm.warning_callout;
+          el.appendChild(wEl);
+        }
+      }
 
       if (card.bridge) {
         const br = document.createElement("div");
@@ -726,6 +762,14 @@
         qt.className = "quote-text";
         qt.textContent = (activeTab && activeTab.quote) || card.quote_snapshot || "";
         drawer.appendChild(qt);
+        if (card.impact_radar && card.impact_radar.total_paragraph_hits > 0) {
+          const rInfo = document.createElement("div");
+          rInfo.style.cssText = "margin-top:8px;font-size:12px;color:var(--accent);line-height:1.6";
+          rInfo.textContent = "反向影响雷达：牵动正文 " + card.impact_radar.total_paragraph_hits + " 处段落"
+            + (card.impact_radar.cross_chapter_hits > 0 ? "（含跨章 " + card.impact_radar.cross_chapter_hits + " 处）" : "")
+            + (card.impact_radar.affected_chapters && card.impact_radar.affected_chapters.length ? " · 涉及 " + card.impact_radar.affected_chapters.join("、") : "");
+          drawer.appendChild(rInfo);
+        }
       }
       el.appendChild(drawer);
 
