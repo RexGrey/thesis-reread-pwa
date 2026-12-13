@@ -1,4 +1,4 @@
-const CACHE_NAME = "thesis-reread-pwa-shell-v2";
+const CACHE_NAME = "thesis-reread-pwa-shell-v3";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
