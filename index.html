@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="论文重读" />
+  <meta name="theme-color" content="#f6f6f3" id="metaThemeColor" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <title>论文重读 · 随身 PWA</title>
+  <style>
+    :root {
+      --bg: #f6f6f3;
+      --dot: rgba(17, 17, 19, 0.065);
+      --surface: #ffffff;
+      --surface-soft: #f0f0ec;
+      --surface-hover: #e7e7e1;
+      --ink: #111113;
+      --ink-2: #3f3f46;
+      --muted: #71717a;
+      --line: rgba(17, 17, 19, 0.085);
+      --line-strong: rgba(17, 17, 19, 0.16);
+      --primary: #111113;
+      --on-primary: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.085);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.09);
+      --warn: #b45309;
+      --warn-soft: rgba(217, 119, 6, 0.1);
+      --violet: #6d28d9;
+      --violet-soft: rgba(109, 40, 217, 0.09);
+      --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 20px 44px -14px rgba(15, 23, 42, 0.13);
+      --shadow-dock: 0 16px 40px -10px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    [data-palette="obsidian"] {
+      --bg: #0a0b0e;
+      --dot: rgba(255, 255, 255, 0.055);
+      --surface: #13151a;
+      --surface-soft: #1b1e25;
+      --surface-hover: #242832;
+      --ink: #f4f4f5;
+      --ink-2: #d4d4d8;
+      --muted: #9ca3af;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --primary: #f4f4f5;
+      --on-primary: #0a0b0e;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.13);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.35), 0 28px 56px -14px rgba(0, 0, 0, 0.6);
+      --shadow-dock: 0 18px 44px -8px rgba(0, 0, 0, 0.72);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { display: flex; justify-content: center; }
+    .shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(env(safe-area-inset-bottom) + 96px);
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .mark {
+      width: 28px; height: 28px; border-radius: 9px;
+      background: var(--primary); color: var(--on-primary);
+      display: grid; place-items: center;
+      font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .brand-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .btn-row { display: flex; align-items: center; gap: 6px; }
+    .pill-btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .pill-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+    .pill-btn.warn { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); font-weight: 600; }
+    .scroll-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .scroll-strip::-webkit-scrollbar { display: none; }
+    .content {
+      padding: 14px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 22px 20px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      touch-action: pan-y;
+      user-select: none;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card.dragging { transition: none; }
+    .stamp {
+      position: absolute; top: 18px; right: 18px;
+      padding: 4px 11px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; pointer-events: none;
+    }
+    .stamp.ok { background: var(--ok-soft); color: var(--ok); }
+    .stamp.skip { background: var(--warn-soft); color: var(--warn); }
+    .card-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .kicker {
+      font-size: 11.5px; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .kicker.violet { background: var(--violet-soft); color: var(--violet); }
+    .kicker.danger { background: var(--danger-soft); color: var(--danger); }
+    .kicker.warn { background: var(--warn-soft); color: var(--warn); }
+    .counter { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+    .title {
+      margin: 0;
+      font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+      font-size: 21px; line-height: 1.48; letter-spacing: -0.015em; font-weight: 600;
+    }
+    .summary { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink-2); }
+    .bridge {
+      background: var(--surface-soft); border: 1px solid var(--line);
+      border-radius: 16px; padding: 13px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .bridge-line {
+      font-size: 13px; line-height: 1.62; color: var(--ink-2);
+      padding-left: 10px; border-left: 2px solid var(--line-strong);
+    }
+    .bridge-line.final { border-left-color: var(--danger); color: var(--ink); font-weight: 500; }
+    .oral-box {
+      background: var(--accent-soft); border-left: 3px solid var(--accent);
+      border-radius: 14px; padding: 11px 13px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .oral-label { font-size: 11px; font-weight: 600; color: var(--accent); }
+    .oral-text { margin: 0; font-size: 13px; line-height: 1.65; color: var(--ink); }
+    .cross-tabs {
+      display: inline-flex; flex-wrap: wrap; gap: 5px;
+      padding: 4px; border-radius: 13px; background: var(--surface-soft); width: fit-content;
+    }
+    .cross-tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .cross-tab.active { background: var(--surface); color: var(--ink); font-weight: 600; }
+    .quote-drawer { border-top: 1px solid var(--line); padding-top: 12px; }
+    .drawer-btn {
+      width: 100%; border: none; background: transparent; color: var(--ink);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 2px 0; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+    }
+    .drawer-btn span:last-child { color: var(--accent); flex-shrink: 0; white-space: nowrap; }
+    .quote-text {
+      margin: 10px 0 0; padding: 12px; border-radius: 13px;
+      background: var(--surface-soft); font-size: 13px; line-height: 1.72; color: var(--ink-2);
+      user-select: text;
+    }
+    .card-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 4px;
+    }
+    .act {
+      border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink);
+      border-radius: 14px; padding: 11px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .act.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .act.danger { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 28%, transparent); }
+    .dock {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(env(safe-area-inset-bottom) + 12px);
+      width: min(448px, calc(100vw - 28px));
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: var(--shadow-dock);
+      z-index: 30;
+    }
+    .dock-voice {
+      flex: 1; border: none; border-radius: 999px;
+      padding: 12px 16px;
+      background: var(--primary); color: var(--on-primary);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .rec-dot { width: 7px; height: 7px; border-radius: 999px; background: #f43f5e; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.28); }
+    .sheet-bg {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(10, 11, 14, 0.48);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .sheet-bg.open { display: flex; }
+    .sheet {
+      width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto;
+      background: var(--surface);
+      border-radius: 26px 26px 0 0;
+      padding: 20px 18px calc(env(safe-area-inset-bottom) + 22px);
+      display: flex; flex-direction: column; gap: 13px;
+    }
+    input, textarea {
+      width: 100%; border: 1px solid var(--line); background: var(--surface-soft);
+      color: var(--ink); border-radius: 14px; padding: 12px 13px;
+      font: inherit; font-size: 15px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); background: var(--surface); }
+    textarea { min-height: 132px; resize: vertical; line-height: 1.65; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink-2);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+    .toast {
+      position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 50%; transform: translateX(-50%);
+      z-index: 70; background: var(--primary); color: var(--on-primary);
+      padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: var(--shadow-dock); display: none; max-width: 90vw; text-align: center;
+    }
+    .toast.show { display: block; }
+    .empty-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
+      padding: 24px 20px; box-shadow: var(--shadow-card);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .log-row {
+      padding: 12px; border-radius: 14px; border: 1px solid var(--line);
+      background: var(--surface-soft); display: flex; flex-direction: column; gap: 6px;
+    }
+    mark.hl { background: var(--danger-soft); color: var(--danger); padding: 0 4px; border-radius: 5px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+  <div class="shell">
+    <header class="header">
+      <div class="header-row">
+        <div class="brand">
+          <div class="mark">重</div>
+          <div>
+            <div class="brand-title">论文重读 · 随身端</div>
+            <div class="brand-sub" id="syncSubtitle">未连接私有仓库</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="pill-btn" id="syncOpenBtn">同步</button>
+          <button class="pill-btn" id="themeBtn">暗夜</button>
+        </div>
+      </div>
+      <div class="scroll-strip" id="modeStrip"></div>
+      <div class="scroll-strip" id="deckStrip"></div>
+    </header>
+
+    <main class="content">
+      <div class="scroll-strip" id="scaleStrip"></div>
+      <section id="stage"></section>
+    </main>
+  </div>
+
+  <nav class="dock" id="bottomDock" style="display:none">
+    <button class="pill-btn" id="prevBtn">上一张</button>
+    <button class="dock-voice" id="freeCaptureBtn"><span class="rec-dot"></span>随时开口 · 记一句</button>
+    <button class="pill-btn" id="logOpenBtn">已记 (<span id="queueCount">0</span>)</button>
+  </nav>
+
+  <!-- Capture Sheet (Optimized for Doubao / iOS System Voice Keyboard — ZERO redundant web dictation button) -->
+  <div class="sheet-bg" id="captureSheet">
+    <div class="sheet">
+      <div class="header-row">
+        <strong id="captureTitle" style="font-size:16px">随时开口 · 记一句</strong>
+        <button class="pill-btn" id="closeCapture">关闭</button>
+      </div>
+      <div id="captureContext" style="display:none" class="quote-text"></div>
+      <div style="font-size:12.5px;color:var(--muted)">直接用豆包或系统输入法语音输入即可。原话会先存本机，再自动追加同步到 GitHub 私有仓库。</div>
+      <textarea id="captureInput" placeholder="点这里按输入法语音键开说：例如“等一下，我觉得这里把艺术家的主动选择和系统本身的限制混在一起了……”"></textarea>
+      <div class="chips" id="hintChips"></div>
+      <button class="act primary" id="saveCaptureBtn" style="width:100%;padding:13px">保存并自动同步到 GitHub</button>
+    </div>
+  </div>
+
+  <!-- GitHub Bidirectional Sync Sheet -->
+  <div class="sheet-bg" id="syncSheet">
+    <div class="sheet">
+      <div class="header-row">
+        <strong style="font-size:16px">GitHub 私有仓库双向同步</strong>
+        <button class="pill-btn" id="closeSync">关闭</button>
+      </div>
+      <p class="summary" style="font-size:13px">
+        本 PWA 是<strong>不含任何论文内容的纯空壳</strong>。配置你的 GitHub 细粒度 Token（仅限本仓库 <code>Contents: Read &amp; Write</code>，仅保存在本机浏览器）后，自动拉取最新论文卡包并将手机口述以独立 JSON 文件追加推回仓库。
+      </p>
+      <input id="ghRepo" placeholder="仓库（格式：用户名/私有仓库名）" />
+      <input id="ghBranch" placeholder="分支（默认 main）" value="main" />
+      <input id="ghToken" type="password" placeholder="GitHub Fine-Grained Token (github_pat_...)" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="act primary" id="pullNowBtn">拉取最新论文卡包</button>
+        <button class="act" id="pushNowBtn">推送待同步口述</button>
+      </div>
+      <button class="act" id="localPreviewBtn" style="display:none">本机开发预览（直连 127.0.0.1）</button>
+      <div id="syncStatusText" style="font-size:12px;color:var(--muted);line-height:1.6"></div>
+    </div>
+  </div>
+
+  <!-- Cross-Chapter "合起来看" Sheet -->
+  <div class="sheet-bg" id="synthSheet">
+    <div class="sheet">
+      <div class="header-row">
+        <strong id="synthTitle" style="font-size:16px">合起来看</strong>
+        <button class="pill-btn" id="closeSynth">关闭</button>
+      </div>
+      <div id="synthBody" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+  </div>
+
+  <!-- Local Captured Notes Log Sheet -->
+  <div class="sheet-bg" id="logSheet">
+    <div class="sheet">
+      <div class="header-row">
+        <strong style="font-size:16px">手机已记口述与同步队列</strong>
+        <button class="pill-btn" id="closeLog">关闭</button>
+      </div>
+      <div id="logList" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div style="display:flex;gap:8px">
+        <button class="act primary" id="retryPushBtn" style="flex:1">立即同步待传项</button>
+        <button class="act" id="exportLogBtn" style="flex:1">导出 JSON 备份</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SNAPSHOT_PATH = "flagship-deep-research/research-observatory/workstation-v1/reread-inbox/deck-snapshot.json";
+    const CAPTURES_DIR = "flagship-deep-research/research-observatory/workstation-v1/reread-inbox/captures";
+    const K_CFG = "rr_pwa_gh_cfg_v1";
+    const K_DECK = "rr_pwa_deck_cache_v1";
+    const K_QUEUE = "rr_pwa_capture_queue_v1";
+    const K_REVIEW = "rr_pwa_review_stats_v1";
+    const K_PALETTE = "rr_pwa_palette_v1";
+
+    const HINTS = [
+      { id: "new_idea", label: "新想法" },
+      { id: "qualify_claim", label: "加限定" },
+      { id: "counterexample", label: "提反例" },
+      { id: "question_evidence", label: "疑证据" },
+      { id: "keep_intuition", label: "留直觉" },
+      { id: "fix_card_misreading", label: "卡片概括有误" },
+    ];
+
+    let deckData = loadJson(K_DECK, null);
+    let reviewLocal = loadJson(K_REVIEW, {});
+    let mode = "browse";
+    let deck = "all";
+    let scale = "all";
+    let idx = 0;
+    let crossIdx = 0;
+    let drawerOpen = false;
+    let activeCapTarget = null;
+    let activeCapMode = "free_voice";
+    let selectedHint = null;
+    let dragX0 = null;
+    let dragDx = 0;
+
+    function loadJson(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+    }
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function applyPalette(p) {
+      document.documentElement.dataset.palette = p;
+      document.getElementById("themeBtn").textContent = p === "obsidian" ? "昼光" : "暗夜";
+      const meta = document.getElementById("metaThemeColor");
+      if (meta) meta.setAttribute("content", p === "obsidian" ? "#0a0b0e" : "#f6f6f3");
+      try { localStorage.setItem(K_PALETTE, p); } catch {}
+    }
+
+    function getQueue() { return loadJson(K_QUEUE, []); }
+    function setQueue(list) { saveJson(K_QUEUE, list); updateSyncIndicators(); }
+
+    function updateSyncIndicators() {
+      const queue = getQueue();
+      const pending = queue.filter((i) => !i.synced).length;
+      document.getElementById("queueCount").textContent = String(queue.length);
+      const syncBtn = document.getElementById("syncOpenBtn");
+      if (pending > 0) {
+        syncBtn.textContent = "待同步 " + pending;
+        syncBtn.className = "pill-btn warn";
+      } else {
+        syncBtn.textContent = "同步";
+        syncBtn.className = "pill-btn";
+      }
+      const sub = document.getElementById("syncSubtitle");
+      if (deckData) {
+        const dt = (deckData.generated_at || "").slice(5, 16).replace("T", " ");
+        sub.textContent = deckData.reread.cards.length + " 张卡片 · 快照 " + dt;
+      } else {
+        sub.textContent = "点击同步连接 GitHub 私有仓库";
+      }
+    }
+
+    function priorityFor(card) {
+      const local = reviewLocal[card.id] || { r: 0, s: 0 };
+      return (card.neglect_priority || 40) + local.s * 9 - local.r * 6;
+    }
+
+    function filteredCards() {
+      if (!deckData || !deckData.reread) return [];
+      let list = deckData.reread.cards.slice();
+      if (mode === "challenge") list = list.filter((c) => ["inference", "evidence", "wording", "defense"].includes(c.deck));
+      else if (mode === "changes") list = list.filter((c) => c.deck === "changes");
+      else if (mode === "deep_dive" && deckData.reread.deep_dives && deckData.reread.deep_dives.length) {
+        const firstIds = new Set(deckData.reread.deep_dives[0].card_ids);
+        const sub = list.filter((c) => firstIds.has(c.id));
+        if (sub.length) list = sub;
+      }
+      if (deck !== "all") list = list.filter((c) => c.deck === deck);
+      if (scale !== "all") list = list.filter((c) => c.scale === scale);
+      list.sort((a, b) => priorityFor(b) - priorityFor(a));
+      return list;
+    }
+
+    function renderStrips() {
+      const mStrip = document.getElementById("modeStrip");
+      const dStrip = document.getElementById("deckStrip");
+      const sStrip = document.getElementById("scaleStrip");
+      mStrip.innerHTML = ""; dStrip.innerHTML = ""; sStrip.innerHTML = "";
+      if (!deckData) return;
+
+      deckData.reread.reading_modes.forEach((m) => {
+        const b = document.createElement("button");
+        b.className = "pill-btn" + (mode === m.id ? " active" : "");
+        b.textContent = m.label;
+        b.onclick = () => { mode = m.id; idx = 0; crossIdx = 0; drawerOpen = false; renderAll(); };
+        mStrip.appendChild(b);
+      });
+
+      [{ id: "all", label: "全部卡包" }, ...deckData.reread.decks].forEach((d) => {
+        const b = document.createElement("button");
+        b.className = "pill-btn" + (deck === d.id ? " active" : "");
+        b.textContent = d.label + (d.count ? " " + d.count : "");
+        b.onclick = () => { deck = d.id; idx = 0; crossIdx = 0; drawerOpen = false; renderAll(); };
+        dStrip.appendChild(b);
+      });
+
+      [{ id: "all", label: "全部尺度" }, ...deckData.reread.scales].forEach((s) => {
+        const b = document.createElement("button");
+        b.className = "pill-btn" + (scale === s.id ? " active" : "");
+        b.textContent = s.label;
+        b.onclick = () => { scale = s.id; idx = 0; crossIdx = 0; drawerOpen = false; renderAll(); };
+        sStrip.appendChild(b);
+      });
+    }
+
+    function advance(action, delta) {
+      const list = filteredCards();
+      if (!list.length) return;
+      const card = list[idx % list.length];
+      const rec = reviewLocal[card.id] || { r: 0, s: 0 };
+      if (action === "skip") rec.s += 1;
+      else if (action === "stand") rec.r += 1;
+      reviewLocal[card.id] = rec;
+      saveJson(K_REVIEW, reviewLocal);
+      idx = (idx + delta + list.length) % list.length;
+      crossIdx = 0;
+      drawerOpen = false;
+      renderStage();
+    }
+
+    function openSynthesis(card) {
+      document.getElementById("synthTitle").textContent = "合起来看 · " + card.kicker;
+      const body = document.getElementById("synthBody");
+      body.innerHTML = "";
+      const p = document.createElement("p");
+      p.className = "summary";
+      p.textContent = card.summary;
+      body.appendChild(p);
+      (card.cross_tabs || []).forEach((t) => {
+        const row = document.createElement("div");
+        row.className = "log-row";
+        row.innerHTML =
+          '<strong style="font-size:12.5px;color:var(--accent)">' + escapeHtml(t.label) + " · " + escapeHtml(t.section_label) + "</strong>" +
+          '<div style="font-family:\'Songti SC\',serif;font-size:15.5px;font-weight:600;line-height:1.45">' + escapeHtml(t.prompt) + "</div>" +
+          '<div style="font-size:12.5px;color:var(--ink-2);line-height:1.6">' + escapeHtml((t.quote || "").slice(0, 150)) + "…</div>";
+        body.appendChild(row);
+      });
+      document.getElementById("synthSheet").classList.add("open");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderStage() {
+      const stage = document.getElementById("stage");
+      const dock = document.getElementById("bottomDock");
+      stage.innerHTML = "";
+
+      if (!deckData) {
+        dock.style.display = "none";
+        const box = document.createElement("div");
+        box.className = "empty-card";
+        box.innerHTML =
+          '<span class="kicker" style="width:fit-content">纯空壳安全 PWA · 双向 GitHub 联动</span>' +
+          '<h1 class="title">连接你的私有研究仓库，把博士论文装进手机</h1>' +
+          '<p class="summary">点击下方连接你的 GitHub 私有研究仓库与细粒度 Token。卡包会自动缓存在本机，坐地铁断网也能刷卡；你用豆包或系统输入法口述的每一句话都会自动追加回仓库，回电脑即可集中处理。</p>';
+        const btn = document.createElement("button");
+        btn.className = "act primary";
+        btn.textContent = "配置 GitHub 私有仓库并拉取卡包";
+        btn.onclick = openSyncSheet;
+        box.appendChild(btn);
+        if (isLocalhost()) {
+          const localBtn = document.createElement("button");
+          localBtn.className = "act";
+          localBtn.textContent = "本机直接预览（读取 127.0.0.1 实时工作稿）";
+          localBtn.onclick = pullFromLocalhost;
+          box.appendChild(localBtn);
+        }
+        stage.appendChild(box);
+        return;
+      }
+
+      dock.style.display = "flex";
+      const list = filteredCards();
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-card";
+        empty.innerHTML = '<p class="summary">当前筛选条件下没有卡片，切回「全部卡包」或「全部尺度」试试。</p>';
+        stage.appendChild(empty);
+        return;
+      }
+
+      const card = list[idx % list.length];
+      const activeTab = card.cross_tabs && card.cross_tabs.length ? card.cross_tabs[crossIdx % card.cross_tabs.length] : null;
+      const el = document.createElement("article");
+      el.className = "card";
+
+      // Touch swipe physics
+      el.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, a, input, textarea")) return;
+        dragX0 = e.clientX;
+        dragDx = 0;
+        el.classList.add("dragging");
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (dragX0 === null) return;
+        dragDx = e.clientX - dragX0;
+        el.style.transform = "translateX(" + dragDx + "px) rotate(" + (dragDx * 0.03) + "deg)";
+        let st = el.querySelector(".stamp");
+        if (Math.abs(dragDx) > 42) {
+          if (!st) { st = document.createElement("div"); el.appendChild(st); }
+          st.className = "stamp " + (dragDx > 0 ? "ok" : "skip");
+          st.textContent = dragDx > 0 ? "站得住 →" : "← 稍后再看";
+        } else if (st) {
+          st.remove();
+        }
+      });
+      const endDrag = () => {
+        if (dragX0 === null) return;
+        const delta = dragDx;
+        dragX0 = null; dragDx = 0;
+        el.classList.remove("dragging");
+        el.style.transform = "";
+        const st = el.querySelector(".stamp");
+        if (st) st.remove();
+        if (delta > 88) advance("stand", 1);
+        else if (delta < -88) advance("skip", 1);
+      };
+      el.addEventListener("pointerup", endDrag);
+      el.addEventListener("pointercancel", endDrag);
+
+      const kickerTone = card.deck === "inference" ? "violet"
+        : (card.deck === "evidence" || card.deck === "defense") ? "danger"
+        : card.deck === "wording" ? "warn" : "";
+
+      const top = document.createElement("div");
+      top.className = "card-top";
+      top.innerHTML = '<span class="kicker ' + kickerTone + '">' + escapeHtml(card.kicker) + "</span>";
+      const rightMeta = document.createElement("div");
+      rightMeta.className = "counter";
+      if (card.cross_tabs && card.cross_tabs.length > 1) {
+        const synBtn = document.createElement("button");
+        synBtn.className = "pill-btn";
+        synBtn.textContent = "合起来看";
+        synBtn.onclick = () => openSynthesis(card);
+        rightMeta.appendChild(synBtn);
+      }
+      const numSpan = document.createElement("span");
+      numSpan.textContent = ((idx % list.length) + 1) + " / " + list.length;
+      rightMeta.appendChild(numSpan);
+      top.appendChild(rightMeta);
+      el.appendChild(top);
+
+      if (card.cross_tabs && card.cross_tabs.length) {
+        const tabs = document.createElement("div");
+        tabs.className = "cross-tabs";
+        card.cross_tabs.forEach((t, i) => {
+          const tb = document.createElement("button");
+          tb.className = "cross-tab" + (i === (crossIdx % card.cross_tabs.length) ? " active" : "");
+          tb.textContent = t.label;
+          tb.onclick = () => { crossIdx = i; renderStage(); };
+          tabs.appendChild(tb);
+        });
+        el.appendChild(tabs);
+      }
+
+      const h = document.createElement("h1");
+      h.className = "title";
+      h.textContent = activeTab ? activeTab.prompt : card.title;
+      el.appendChild(h);
+
+      if (card.bridge) {
+        const br = document.createElement("div");
+        br.className = "bridge";
+        br.innerHTML =
+          '<div class="bridge-line">' + escapeHtml(card.bridge.premise_a) + "</div>" +
+          '<div class="bridge-line">' + escapeHtml(card.bridge.premise_b) + "</div>" +
+          '<div class="bridge-line final">' + escapeHtml(card.bridge.conclusion_c) + "</div>";
+        el.appendChild(br);
+      }
+
+      if (card.deck === "wording" && card.quote_snapshot) {
+        const q = document.createElement("div");
+        q.className = "quote-text";
+        q.style.marginTop = "0";
+        const safe = escapeHtml(card.quote_snapshot);
+        const w = escapeHtml(card.target_word || "");
+        q.innerHTML = w ? safe.split(w).join('<mark class="hl">' + w + "</mark>") : safe;
+        el.appendChild(q);
+      }
+
+      if (card.oral_echo && card.oral_echo.text) {
+        const ob = document.createElement("div");
+        ob.className = "oral-box";
+        ob.innerHTML =
+          '<span class="oral-label">口述整合稿呼应 · 第 ' + card.oral_echo.line + " 行</span>" +
+          '<p class="oral-text">' + escapeHtml(card.oral_echo.text) + "</p>";
+        el.appendChild(ob);
+      }
+
+      const sum = document.createElement("p");
+      sum.className = "summary";
+      sum.textContent = card.summary;
+      el.appendChild(sum);
+
+      const drawer = document.createElement("div");
+      drawer.className = "quote-drawer";
+      const dBtn = document.createElement("button");
+      dBtn.className = "drawer-btn";
+      dBtn.innerHTML =
+        "<span>对照原稿与材料（" + escapeHtml(card.source_file) + " · 第 " + (activeTab && activeTab.line ? activeTab.line : card.source_line) + " 行）</span>" +
+        "<span>" + (drawerOpen ? "收起" : "展开") + "</span>";
+      dBtn.onclick = () => { drawerOpen = !drawerOpen; renderStage(); };
+      drawer.appendChild(dBtn);
+      if (drawerOpen) {
+        const qt = document.createElement("p");
+        qt.className = "quote-text";
+        qt.textContent = (activeTab && activeTab.quote) || card.quote_snapshot || "";
+        drawer.appendChild(qt);
+      }
+      el.appendChild(drawer);
+
+      const acts = document.createElement("div");
+      acts.className = "card-actions";
+      [
+        { label: "稍后再看", cls: "act", fn: () => advance("skip", 1) },
+        { label: "记一句 · 口述", cls: "act primary", fn: () => openCaptureSheet(card, "card_response") },
+        { label: "这里存疑", cls: "act danger", fn: () => openCaptureSheet(card, "card_response") },
+        { label: "站得住 →", cls: "act", fn: () => advance("stand", 1) },
+      ].forEach((a) => {
+        const b = document.createElement("button");
+        b.className = a.cls;
+        b.textContent = a.label;
+        b.onclick = a.fn;
+        acts.appendChild(b);
+      });
+      el.appendChild(acts);
+
+      stage.appendChild(el);
+    }
+
+    function openCaptureSheet(card, capMode) {
+      activeCapTarget = card;
+      activeCapMode = capMode;
+      selectedHint = null;
+      document.getElementById("captureTitle").textContent = card ? "针对此卡记一句" : "随时开口 · 自由口述";
+      const ctx = document.getElementById("captureContext");
+      if (card) {
+        ctx.style.display = "block";
+        ctx.textContent = card.kicker + "：" + card.title;
+      } else {
+        ctx.style.display = "none";
+      }
+      const box = document.getElementById("captureInput");
+      box.value = "";
+      renderHintChips();
+      document.getElementById("captureSheet").classList.add("open");
+      setTimeout(() => box.focus(), 60);
+    }
+
+    function renderHintChips() {
+      const wrap = document.getElementById("hintChips");
+      wrap.innerHTML = "";
+      HINTS.forEach((h) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (selectedHint === h.id ? " active" : "");
+        b.textContent = h.label;
+        b.onclick = () => { selectedHint = selectedHint === h.id ? null : h.id; renderHintChips(); };
+        wrap.appendChild(b);
+      });
+    }
+
+    async function pushSingleCapture(item, cfg) {
+      const stamp = item.created_at.replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+      const filePath = CAPTURES_DIR + "/" + stamp + "-" + item.capture_id + ".json";
+      const payload = Object.assign({}, item);
+      delete payload.synced;
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2) + "\n")));
+      const res = await fetch("https://api.github.com/repos/" + cfg.repo + "/contents/" + filePath, {
+        method: "PUT",
+        headers: {
+          "Authorization": "Bearer " + cfg.token,
+          "Content-Type": "application/json",
+          "Accept": "application/vnd.github+json",
+        },
+        body: JSON.stringify({
+          message: "reread(mobile): capture " + item.capture_id,
+          content: encoded,
+          branch: cfg.branch || "main",
+        }),
+      });
+      return res.ok || res.status === 422;
+    }
+
+    async function flushPendingQueue(silent) {
+      const cfg = loadJson(K_CFG, null);
+      const queue = getQueue();
+      const pending = queue.filter((i) => !i.synced);
+      if (!pending.length) {
+        if (!silent) showToast("没有待同步的口述");
+        return 0;
+      }
+      if (!cfg || !cfg.repo || !cfg.token) {
+        if (!silent) showToast("已保存在本机，配置 GitHub Token 后即可自动同步");
+        return 0;
+      }
+      let okCount = 0;
+      for (const item of pending) {
+        try {
+          if (await pushSingleCapture(item, cfg)) {
+            item.synced = true;
+            okCount += 1;
+          }
+        } catch {}
+      }
+      setQueue(queue);
+      renderLogList();
+      if (!silent) showToast("已同步 " + okCount + " / " + pending.length + " 条口述到 GitHub");
+      return okCount;
+    }
+
+    async function pullFromGithub() {
+      const repo = document.getElementById("ghRepo").value.trim();
+      const branch = document.getElementById("ghBranch").value.trim() || "main";
+      const token = document.getElementById("ghToken").value.trim();
+      const status = document.getElementById("syncStatusText");
+      if (!repo || !token) {
+        status.textContent = "请先填写 GitHub 私有仓库名和 Fine-Grained Token。";
+        return;
+      }
+      saveJson(K_CFG, { repo, branch, token });
+      status.textContent = "正在从 GitHub 私有仓库拉取最新论文卡包……";
+      try {
+        const url = "https://api.github.com/repos/" + repo + "/contents/" + SNAPSHOT_PATH + "?ref=" + encodeURIComponent(branch);
+        const res = await fetch(url, {
+          headers: {
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github.raw+json",
+          },
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          throw new Error("拉取失败（HTTP " + res.status + "），请核对仓库名、Token 权限及是否已推送 deck-snapshot.json。");
+        }
+        const data = await res.json();
+        deckData = data;
+        saveJson(K_DECK, data);
+        status.textContent = "拉取成功！已缓存 " + data.reread.cards.length + " 张卡片（快照时间 " + data.generated_at.slice(0, 16).replace("T", " ") + "）。";
+        document.getElementById("syncSheet").classList.remove("open");
+        showToast("已同步最新 " + data.reread.cards.length + " 张卡片");
+        renderAll();
+      } catch (err) {
+        status.textContent = err instanceof Error ? err.message : "网络或权限错误，未能拉取卡包。";
+      }
+    }
+
+    function isLocalhost() {
+      return location.hostname === "127.0.0.1" || location.hostname === "localhost";
+    }
+
+    async function pullFromLocalhost() {
+      try {
+        const res = await fetch("/api/local-research/thesis-reread/snapshot", { cache: "no-store" });
+        if (!res.ok) throw new Error("本机接口暂不可用");
+        const snap = await res.json();
+        deckData = {
+          generated_at: snap.generated_at,
+          title: snap.thesis.title,
+          files: { readme_sha256: snap.files.readme.sha256 },
+          reread: snap.reread,
+        };
+        saveJson(K_DECK, deckData);
+        document.getElementById("syncSheet").classList.remove("open");
+        showToast("已载入本机实时 " + deckData.reread.cards.length + " 张卡片");
+        renderAll();
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : "本机载入失败");
+      }
+    }
+
+    function openSyncSheet() {
+      const cfg = loadJson(K_CFG, {});
+      const params = new URLSearchParams(location.search);
+      const urlRepo = (params.get("repo") || "").trim();
+      const urlBranch = (params.get("branch") || "").trim();
+      document.getElementById("ghRepo").value = cfg.repo || urlRepo || "";
+      document.getElementById("ghBranch").value = cfg.branch || urlBranch || "main";
+      document.getElementById("ghToken").value = cfg.token || "";
+      document.getElementById("localPreviewBtn").style.display = isLocalhost() ? "block" : "none";
+      document.getElementById("syncSheet").classList.add("open");
+    }
+
+    function renderLogList() {
+      const wrap = document.getElementById("logList");
+      const queue = getQueue();
+      wrap.innerHTML = "";
+      if (!queue.length) {
+        wrap.innerHTML = '<p class="summary" style="font-size:13px">还没有在手机上记过口述，点击底部「随时开口 · 记一句」即可开始。</p>';
+        return;
+      }
+      queue.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "log-row";
+        row.innerHTML =
+          '<div class="header-row"><span class="kicker ' + (item.synced ? "" : "danger") + '">' + (item.synced ? "已同步 GitHub ✓" : "本机暂存 · 待同步") + "</span>" +
+          '<span style="font-size:11px;color:var(--muted)">' + escapeHtml(item.created_at.slice(5, 16).replace("T", " ")) + "</span></div>" +
+          '<div style="font-size:13.5px;line-height:1.6">' + escapeHtml(item.raw_transcript) + "</div>";
+        wrap.appendChild(row);
+      });
+    }
+
+    document.getElementById("saveCaptureBtn").onclick = async () => {
+      const text = document.getElementById("captureInput").value.trim();
+      if (!text) { showToast("请先输入想法后再保存"); return; }
+      const card = activeCapTarget;
+      const now = new Date().toISOString();
+      const item = {
+        schema_version: "thesis-reread-capture.v1",
+        capture_id: "cap_" + Math.random().toString(16).slice(2, 10),
+        created_at: now,
+        source_device: "mobile-pwa",
+        mode: activeCapMode,
+        quick_action: card ? "revise" : "free_note",
+        raw_transcript: text,
+        suggested_category: selectedHint,
+        target_card_id: card ? card.id : null,
+        target_card_title: card ? card.title : null,
+        target_scale: card ? card.scale : null,
+        target_chapter: card ? card.chapter_key : null,
+        target_file: card ? card.source_file : "thesis/README.md",
+        target_line: card ? card.source_line : null,
+        target_file_sha256: card ? card.source_sha256 : (deckData && deckData.files ? deckData.files.readme_sha256 : null),
+        target_quote_snapshot: card ? card.quote_snapshot : null,
+        synced: false,
+      };
+      const queue = getQueue();
+      queue.unshift(item);
+      setQueue(queue);
+      document.getElementById("captureSheet").classList.remove("open");
+
+      // Also save directly to localhost if running in local preview mode
+      if (isLocalhost()) {
+        try {
+          const r = await fetch("/api/local-research/thesis-reread/captures", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(item),
+          });
+          if (r.ok) {
+            item.synced = true;
+            setQueue(queue);
+            showToast("已保存到本机收件箱 ✓");
+            return;
+          }
+        } catch {}
+      }
+
+      const pushed = await flushPendingQueue(true);
+      showToast(pushed > 0 ? "已保存并同步到 GitHub ✓" : "已安全存在本机，联网配置 Token 后自动同步");
+    };
+
+    document.getElementById("syncOpenBtn").onclick = openSyncSheet;
+    document.getElementById("closeSync").onclick = () => document.getElementById("syncSheet").classList.remove("open");
+    document.getElementById("pullNowBtn").onclick = pullFromGithub;
+    document.getElementById("pushNowBtn").onclick = () => flushPendingQueue(false);
+    document.getElementById("localPreviewBtn").onclick = pullFromLocalhost;
+    document.getElementById("freeCaptureBtn").onclick = () => openCaptureSheet(null, "free_voice");
+    document.getElementById("closeCapture").onclick = () => document.getElementById("captureSheet").classList.remove("open");
+    document.getElementById("closeSynth").onclick = () => document.getElementById("synthSheet").classList.remove("open");
+    document.getElementById("prevBtn").onclick = () => advance("prev", -1);
+    document.getElementById("logOpenBtn").onclick = () => { renderLogList(); document.getElementById("logSheet").classList.add("open"); };
+    document.getElementById("closeLog").onclick = () => document.getElementById("logSheet").classList.remove("open");
+    document.getElementById("retryPushBtn").onclick = () => flushPendingQueue(false);
+    document.getElementById("exportLogBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(getQueue(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "thesis-reread-mobile-captures.json";
+      a.click();
+    };
+    document.getElementById("themeBtn").onclick = () => {
+      applyPalette(document.documentElement.dataset.palette === "obsidian" ? "alabaster" : "obsidian");
+    };
+
+    window.addEventListener("online", () => { void flushPendingQueue(true); });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => undefined);
+    }
+
+    function renderAll() {
+      updateSyncIndicators();
+      renderStrips();
+      renderStage();
+    }
+
+    applyPalette((() => { try { return localStorage.getItem(K_PALETTE) || "alabaster"; } catch { return "alabaster"; } })());
+    renderAll();
+  </script>
+</body>
+</html>

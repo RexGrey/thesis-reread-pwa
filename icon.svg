@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#111113"/>
+  <circle cx="388" cy="126" r="24" fill="#2563eb"/>
+  <text x="256" y="328" text-anchor="middle" fill="#f6f6f3" font-family="'Songti SC','Noto Serif SC',Georgia,serif" font-size="228" font-weight="700">重</text>
+</svg>
