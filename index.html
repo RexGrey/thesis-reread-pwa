@@ -1048,6 +1048,7 @@
     let mode = "browse";
     let deck = "all";
     let lens = "all";
+    let selectedEncyKind = "all";
     let scale = "all";
     let deepDiveId = null;
     let idx = 0;
@@ -1455,6 +1456,9 @@
         list = list.filter((c) => c.deck !== "literature");
       }
       if (deck !== "all") list = list.filter((c) => c.deck === deck);
+      if (deck === "cross_chapter" && selectedEncyKind !== "all") {
+        list = list.filter((c) => c.ency_kind === selectedEncyKind);
+      }
       if (lens !== "all") list = list.filter((c) => c.cafa_lens === lens);
       if (scale !== "all") list = list.filter((c) => c.scale === scale);
       list.sort((a, b) => priorityFor(b) - priorityFor(a));
@@ -1542,7 +1546,8 @@
           onClick: () => {
             clearUndoState();
             mode = m.id;
-            if (m.id === "changes" || m.id === "deep_dive") { deck = "all"; lens = "all"; scale = "all"; }
+            if (m.id === "changes" || m.id === "deep_dive") { deck = "all"; lens = "all"; selectedEncyKind = "all"; scale = "all"; }
+            else if (m.id === "challenge" && deck === "cross_chapter") { deck = "all"; selectedEncyKind = "all"; }
             if (m.id === "deep_dive") {
               const topics = deckData.reread.deep_dives || [];
               if (!topics.some((t) => t.id === deepDiveId)) deepDiveId = topics[0]?.id || null;
@@ -1563,6 +1568,7 @@
           clearUndoState();
           deck = d.id;
           if (d.id !== "inference") lens = "all";
+          selectedEncyKind = "all";
           if (
             mode === "deep_dive"
             || (mode === "changes" && d.id !== "changes")
@@ -1577,9 +1583,13 @@
       }));
       syncStrip(dStrip, deckItems);
 
-      // Dynamic contextual strip: deep-dive topic selector in deep_dive mode, or lens strip when inference/lens active
+      // Dynamic contextual strip: deep-dive topic selector, lens strip, or encyclopedia sub-filter strip
       const lenses = deckData.reread.cafa_lenses || [];
+      const encyKinds = deckData.reread.encyclopedia_kinds || [];
       const topics = deckData.reread.deep_dives || [];
+      if (selectedEncyKind !== "all" && !encyKinds.some((k) => k.id === selectedEncyKind)) {
+        selectedEncyKind = "all";
+      }
       if (mode === "deep_dive" && topics.length) {
         const activeTopic = activeDeepDiveTopic();
         syncStrip(lStrip, topics.map((t) => ({
@@ -1606,8 +1616,33 @@
             lens = item.id;
             if (item.id !== "all") {
               if (deck === "all") deck = "inference";
+              selectedEncyKind = "all";
               scale = "all";
             }
+            idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        })));
+      } else if (encyKinds.length && deck === "cross_chapter" && mode !== "changes" && mode !== "deep_dive") {
+        const encyCards = (deckData.reread.cards || []).filter((c) => c.deck === "cross_chapter");
+        const countByKind = new Map();
+        encyCards.forEach((c) => {
+          if (c.ency_kind) countByKind.set(c.ency_kind, (countByKind.get(c.ency_kind) || 0) + 1);
+        });
+        const encyItems = [
+          { id: "all", label: "全部图鉴", hint: "", count: encyCards.length },
+          ...encyKinds.map((k) => ({ id: k.id, label: k.label, hint: k.hint || "", count: countByKind.get(k.id) || 0 })),
+        ];
+        syncStrip(lStrip, encyItems.map((item) => ({
+          key: "ency:" + item.id,
+          label: item.label + " " + item.count,
+          title: item.hint,
+          active: selectedEncyKind === item.id,
+          onClick: () => {
+            clearUndoState();
+            selectedEncyKind = item.id;
+            scale = "all";
             idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
             cardEnterDir = "fade";
             renderAll();
@@ -1656,6 +1691,7 @@
       mode = snap.prevMode;
       deck = snap.prevDeck;
       lens = snap.prevLens;
+      selectedEncyKind = snap.prevEncyKind ?? "all";
       scale = snap.prevScale;
       deepDiveId = snap.prevDeepDiveId;
       const restoredList = filteredCards();
@@ -1707,6 +1743,7 @@
           prevMode: mode,
           prevDeck: deck,
           prevLens: lens,
+          prevEncyKind: selectedEncyKind,
           prevScale: scale,
           prevDeepDiveId: deepDiveId,
           prevRec: existing ? { ...existing } : null,
@@ -1862,6 +1899,7 @@
           mode = "browse";
           deck = "all";
           lens = "all";
+          selectedEncyKind = "all";
           scale = "all";
           deepDiveId = null;
           idx = 0;
@@ -2362,6 +2400,7 @@
       }
 
       if (backside) {
+        const isEncyIntro = Boolean(card.ency_kind && String(card.id || "").startsWith("ency:"));
         const flipRow = document.createElement("div");
         flipRow.className = "flip-row";
         frontFlipBtn = document.createElement("button");
@@ -2369,7 +2408,7 @@
         frontFlipBtn.className = "flip-btn";
         frontFlipBtn.setAttribute("aria-expanded", String(backsideOpen));
         frontFlipBtn.innerHTML =
-          '<span class="flip-btn-main"><span class="flip-glyph" aria-hidden="true">↻</span><span>翻到背面 · 看答辩思路</span></span>' +
+          '<span class="flip-btn-main"><span class="flip-glyph" aria-hidden="true">↻</span><span>' + (isEncyIntro ? "翻到背面 · 看图鉴拆解" : "翻到背面 · 看答辩思路") + '</span></span>' +
           '<span class="flip-hint">点击翻面</span>';
         flipRow.appendChild(frontFlipBtn);
 
@@ -2446,7 +2485,7 @@
           const s1 = document.createElement("div");
           s1.className = "bs-sec";
           s1.innerHTML =
-            '<span class="bs-sec-head">01 · 30 秒破题口吻</span>' +
+            '<span class="bs-sec-head">' + (isEncyIntro ? "01 · 一句话听懂" : "01 · 30 秒破题口吻") + "</span>" +
             '<p class="bs-verdict">' + escapeHtml(backside.verdict_30s) + "</p>";
           backBody.appendChild(s1);
         }
@@ -2456,7 +2495,7 @@
           s2.className = "bs-sec";
           const head2 = document.createElement("span");
           head2.className = "bs-sec-head";
-          head2.textContent = "02 · 展开论证三步";
+          head2.textContent = isEncyIntro ? "02 · 重点拆解三步" : "02 · 展开论证三步";
           const ol = document.createElement("ol");
           ol.className = "bs-steps";
           backside.argument_steps.forEach((step, sIdx) => {
@@ -2473,7 +2512,7 @@
           const s3 = document.createElement("div");
           s3.className = "bs-redline";
           s3.innerHTML =
-            '<span class="bs-redline-head">03 · 退守边界与红线</span>' +
+            '<span class="bs-redline-head">' + (isEncyIntro ? "03 · 史实与引用红线" : "03 · 退守边界与红线") + "</span>" +
             '<p class="bs-redline-body">' + escapeHtml(backside.redline_guard) + "</p>";
           backBody.appendChild(s3);
         }
@@ -2483,7 +2522,7 @@
           s4.className = "bs-sec bs-sec-follow";
           const head4 = document.createElement("span");
           head4.className = "bs-sec-head";
-          head4.textContent = "04 · 评委第二刀与反手接招";
+          head4.textContent = isEncyIntro ? "04 · 延伸追问与关联" : "04 · 评委第二刀与反手接招";
           const fBox = document.createElement("div");
           fBox.className = "bs-follow";
           if (backside.follow_up_q) {
