@@ -35,6 +35,9 @@ function section(heading, body, cls = "section") {
 function readPosition(key) {
   try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
 }
+function prefersReducedMotion() {
+  return Boolean(typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
 
 export function hasPractice(reread) {
   const resources = reread?.practice;
@@ -82,9 +85,11 @@ export function mountPractice(host, options) {
   let timer = null;
   let started = Date.now();
   let destroyed = false;
-  let saving = false;
+  const savingById = new Set();
   let query = "";
   let showNames = false;
+  let motionHint = "none";
+  let dialogTrigger = null;
   const root = node("div", "root");
   const menu = node("nav", "menu");
   menu.setAttribute("aria-label", "练习分组");
@@ -134,6 +139,7 @@ export function mountPractice(host, options) {
   }
   function toggleTimer() {
     const clock = main.querySelector(".rrp-clock");
+    if (!clock) return;
     if (timer != null) return resetTimer();
     const deadline = Date.now() + 30_000;
     clock.classList.remove("rrp-timeout");
@@ -149,7 +155,7 @@ export function mountPractice(host, options) {
     tick();
     timer = setInterval(tick, 250);
   }
-  function navigate(next, history = "clear") {
+  function navigate(next, history = "clear", motion = "fade") {
     if (history === "link") trail = [...trail.slice(-19), { ...pos, scroll: window.scrollY }];
     if (history === "clear") trail = [];
     if (dialog.open) dialog.close();
@@ -157,6 +163,7 @@ export function mountPractice(host, options) {
     started = Date.now();
     query = "";
     search.value = "";
+    motionHint = motion;
     render();
     window.scrollTo(0, pos.scroll);
     main.querySelector("h2")?.focus({ preventScroll: true });
@@ -165,20 +172,26 @@ export function mountPractice(host, options) {
     const batch = list(pos.group);
     if (!batch.length) return;
     const index = batch.findIndex((c) => c.id === pos.id);
-    navigate({ group: pos.group, id: batch[(index + delta + batch.length) % batch.length].id });
+    navigate(
+      { group: pos.group, id: batch[(index + delta + batch.length) % batch.length].id },
+      "clear",
+      delta >= 0 ? "next" : "prev",
+    );
   }
   function changeStage() {
     const next = (pos.stage + 1) % 4;
     pos = { ...pos, stage: next };
+    motionHint = "stage";
     render();
     if (next % 2 === 0) window.scrollTo(0, 0);
     const target = main.querySelector(next % 2 ? ".rrp-answer" : "h2");
     target?.focus({ preventScroll: true });
     if (target && next % 2 && target.getBoundingClientRect().top > Math.min(window.innerHeight * 0.42, 340)) {
-      target.scrollIntoView({ block: "start" });
+      target.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
   }
   function openDialog(title, content, cls) {
+    dialogTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const bar = node("div", "bar");
     bar.append(node("strong", "", title), button("关闭", "plain", () => dialog.close()));
     dialog.dataset.mode = cls;
@@ -186,10 +199,17 @@ export function mountPractice(host, options) {
     dialog.replaceChildren(bar, content);
     dialog.showModal();
   }
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
   dialog.addEventListener("close", () => {
     if (dialog.contains(sidebar)) rail.append(sidebar);
     dialog.replaceChildren();
     query = ""; search.value = ""; paintChoices();
+    if (dialogTrigger && dialogTrigger.isConnected) {
+      dialogTrigger.focus({ preventScroll: true });
+    }
+    dialogTrigger = null;
   });
   function selectTopic() {
     openDialog("选一道题", sidebar, "list");
@@ -246,12 +266,13 @@ export function mountPractice(host, options) {
     }
     menu.append(button("选题", "select", selectTopic));
   }
-  function imageOf(key) {
+  function imageOf(key, swapped = false) {
     const pic = pictures[key];
     if (!pic?.jpeg) return node("p", "warn", "图片未载入，请重新拉取卡包。");
     const img = node("img", "image");
     img.alt = pic.alt;
     img.src = "data:image/jpeg;base64," + pic.jpeg;
+    if (swapped) img.dataset.swap = "true";
     img.addEventListener("error", () => img.replaceWith(node("p", "warn", "图片无法显示，请重新拉取卡包。")));
     return img;
   }
@@ -264,22 +285,23 @@ export function mountPractice(host, options) {
       openDialog(pos.stage ? p.answer : "作品细节", big, "photo");
     });
     zoom.setAttribute("aria-label", "放大作品图");
-    function show() {
+    function show(swapped = false) {
       const key = p.pictures[pos.photo];
-      zoom.replaceChildren(imageOf(key), node("span", "expand", "放大"));
+      zoom.replaceChildren(imageOf(key, swapped), node("span", "expand", "放大"));
       label.replaceChildren();
       if (p.pictures.length > 1) {
         const switcher = node("div", "switch");
         p.pictures.forEach((_, i) => switcher.append(button("图 " + (i + 1), "pic", () => {
+          if (pos.photo === i) return;
           pos = { ...pos, photo: i };
           persist();
-          show();
+          show(true);
         }, pos.photo === i)));
         label.append(switcher);
       }
       if (pos.stage === 1) label.append(node("span", "muted", pictures[key]?.caption));
     }
-    show();
+    show(false);
     wrap.append(zoom, label);
     return wrap;
   }
@@ -288,17 +310,18 @@ export function mountPractice(host, options) {
     const refs = p.sources.map((key) => references[key]).filter(Boolean);
     const wrap = node("details", "sources");
     const title = node("summary", "", "核对原文" + (refs.length ? "与来源 · " + refs.length : ""));
-    wrap.append(title);
-    if (p.reading_hint) wrap.append(node("p", "hint", p.reading_hint));
+    const content = node("div", "sourcesBody");
+    wrap.append(title, content);
+    if (p.reading_hint) content.append(node("p", "hint", p.reading_hint));
     if (card.source_line && card.quote_snapshot) {
       const label = node("strong", "locator", card.source_file + " · 第 " + card.source_line + " 行");
       const quote = node("blockquote", "quote", card.quote_snapshot
         .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/gu, "$1")
         .replace(/<br\s*\/?>/giu, "\n").replace(/\*\*|^\s*(?:-\s|\d+\.\s)|\x60/gu, ""));
-      wrap.append(label, quote);
-      if (onSource) wrap.append(button("查看原文上下文", "plain", () => onSource(card.source_file, card.source_line)));
+      content.append(label, quote);
+      if (onSource) content.append(button("查看原文上下文", "plain", () => onSource(card.source_file, card.source_line)));
     } else {
-      wrap.append(node("p", "warn", "原稿定位已变或有多处匹配，请重新核对后再引用。"));
+      content.append(node("p", "warn", "原稿定位已变或有多处匹配，请重新核对后再引用。"));
     }
     for (const ref of refs) {
       // All manuscript fields, captions and remote labels are untrusted text.
@@ -325,15 +348,16 @@ export function mountPractice(host, options) {
         detail.append(node("summary", "", "查看题录"), node("p", "hint", ref.bibliography));
         item.append(detail);
       }
-      wrap.append(item);
+      content.append(item);
     }
-    if (onCase && p.case_id) wrap.append(button("对照视觉白板中的个案", "plain", () => onCase(p.case_id)));
+    if (onCase && p.case_id) content.append(button("对照视觉白板中的个案", "plain", () => onCase(p.case_id)));
     return wrap;
   }
-  function answerFor(card) {
+  function answerFor(card, reveal = false) {
     const p = card.practice;
     const answer = node("div", "answer");
     answer.tabIndex = -1;
+    if (reveal) answer.dataset.reveal = "true";
     answer.append(node("h2", "answerTitle", p.answer));
     if (pos.stage === 1) {
       answer.append(section("依据", p.basis), section("怎么解释", p.point), section("答到哪里为止", p.limit, "limit"));
@@ -362,10 +386,16 @@ export function mountPractice(host, options) {
     return answer;
   }
   async function rate(card, nextLevel) {
-    if (saving) return;
-    saving = true;
-    message.textContent = "";
     const id = card.id;
+    if (savingById.has(id)) return;
+    savingById.add(id);
+    message.textContent = "";
+    const focusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusedLevel = focusedEl?.closest?.(".rrp-rating")?.dataset?.level || null;
+    const activeSlot = pos.id === id ? main.querySelector(".rrp-ratings") : null;
+    if (activeSlot) {
+      activeSlot.querySelectorAll("button").forEach((btn) => { btn.disabled = true; });
+    }
     const level = marks.get(id) === nextLevel ? "clear" : nextLevel;
     const previous = list("again");
     const before = previous.findIndex((c) => c.id === id);
@@ -376,33 +406,61 @@ export function mountPractice(host, options) {
       if (level === "clear") marks.delete(id);
       else marks.set(id, level);
       if (pos.id === id) started = Date.now();
+      savingById.delete(id);
       if (pos.group === "again" && pos.id === id && level !== "again") {
         const batch = list("again");
-        navigate({ group: "again", id: batch[before % batch.length]?.id });
+        navigate({ group: "again", id: batch[before % batch.length]?.id }, "clear", "next");
       } else {
         paintMenu();
         paintProgress();
         paintChoices();
-        const slot = main.querySelector(".rrp-ratings");
-        if (slot && current()) slot.replaceWith(ratings(current()));
+        if (pos.id === id) {
+          const slot = main.querySelector(".rrp-ratings");
+          const cur = current();
+          if (slot && cur && cur.id === id) {
+            const active = document.activeElement;
+            const focusStillHere = !active || active === document.body || active === focusedEl || slot.contains(active);
+            const nextRow = ratings(cur, level === "clear" ? null : level);
+            slot.replaceWith(nextRow);
+            if (focusedLevel && focusStillHere) {
+              nextRow.querySelector('[data-level="' + focusedLevel + '"]')?.focus({ preventScroll: true });
+            }
+          }
+        }
       }
     } catch (e) {
-      message.textContent = e?.message || "自评未能保存，请重试。";
-      message.scrollIntoView({ block: "center" });
-    } finally { saving = false; }
+      savingById.delete(id);
+      if (!destroyed) {
+        if (pos.id === id) {
+          const slot = main.querySelector(".rrp-ratings");
+          if (slot) slot.querySelectorAll("button").forEach((btn) => { btn.disabled = false; });
+        }
+        message.textContent = e?.message || "自评未能保存，请重试。";
+        message.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      }
+    } finally {
+      savingById.delete(id);
+    }
   }
-  function ratings(card) {
+  function ratings(card, justSelected = null) {
     const row = node("div", "ratings");
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", "掌握程度，再点一次可取消");
+    const isBusy = savingById.has(card.id);
     for (const [key, label] of LEVELS) {
-      const b = button(label, "rating", () => rate(card, key), marks.get(card.id) === key);
+      const selected = marks.get(card.id) === key;
+      const b = button(label, "rating", () => rate(card, key), selected);
+      b.dataset.level = key;
+      b.disabled = isBusy;
+      if (selected && justSelected === key) b.dataset.justSelected = "true";
       b.title = LEVEL_TITLES[key] + "，再点一次取消";
       row.append(b);
     }
     return row;
   }
   function render() {
+    const motion = motionHint;
+    motionHint = "none";
     resetTimer();
     paintMenu();
     paintProgress();
@@ -410,9 +468,9 @@ export function mountPractice(host, options) {
     main.replaceChildren();
     if (trail.length) {
       const back = node("div", "back");
-      back.append(button("← 返回上题", "plain", () => navigate(trail.pop(), "keep")));
+      back.append(button("← 返回上题", "plain", () => navigate(trail.pop(), "keep", "prev")));
       if (trail.length > 1) {
-        back.append(button("回到起点", "plain", () => navigate(trail[0])));
+        back.append(button("回到起点", "plain", () => navigate(trail[0], "clear", "prev")));
       }
       main.append(back);
     }
@@ -434,9 +492,14 @@ export function mountPractice(host, options) {
     top.append(node("span", "eyebrow", stepLabel),
       node("span", "number", (index + 1) + " / " + batch.length));
     const body = node("article", "card");
+    if (motion === "next" || motion === "prev" || motion === "fade") {
+      body.dataset.enter = motion;
+      body.addEventListener("animationend", () => { delete body.dataset.enter; }, { once: true });
+    }
     body.append(top);
     if (p.pictures.length && pos.stage < 2) body.append(figure(p));
     const prompt = node("div", "prompt");
+    if (motion === "stage" && pos.stage % 2 === 0) prompt.dataset.reveal = "true";
     const q = node("h2", "question", pos.stage >= 2 ? p.follow : card.title);
     q.tabIndex = -1;
     prompt.append(q);
@@ -453,6 +516,7 @@ export function mountPractice(host, options) {
     } else {
       actions.append(button("再答一次", "plain", () => {
         pos = { ...pos, stage: pos.stage - 1 };
+        motionHint = "stage";
         render();
         window.scrollTo(0, 0);
       }));
@@ -461,7 +525,7 @@ export function mountPractice(host, options) {
       resetTimer();
       onVoice(voiceTarget());
     }));
-    if (pos.stage % 2 === 1) body.append(answerFor(card));
+    if (pos.stage % 2 === 1) body.append(answerFor(card, motion === "stage"));
     body.append(actions);
     const bottom = node("div", "bottom");
     const prev = button("← 上一题", "plain", () => step(-1));
@@ -474,7 +538,7 @@ export function mountPractice(host, options) {
   }
 
   function onKey(e) {
-    if (document.querySelector('[role="dialog"], .sheet-bg.open') || dialog.open || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (document.querySelector('[role="dialog"]:not([aria-hidden="true"]), .sheet-bg.open') || dialog.open || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.target.closest?.("textarea, input, select, button, a, summary, [contenteditable], [role=dialog]")) return;
     if (e.target !== document.body && !root.contains(e.target)) return;
     if (!current()) return;
@@ -484,20 +548,59 @@ export function mountPractice(host, options) {
     else return;
     e.preventDefault();
   }
-  let finger;
-  main.addEventListener("touchstart", (e) => {
+  let finger = null;
+  let dragLock = null;
+  let dragCard = null;
+  function clearTouchDrag() {
+    if (dragCard) {
+      dragCard.classList.remove("rrp-dragging");
+      dragCard.style.transform = "";
+      dragCard = null;
+    }
     finger = null;
-    if (e.touches.length !== 1 || e.target.closest("button,a,input,summary,details")) return;
+    dragLock = null;
+  }
+  main.addEventListener("touchstart", (e) => {
+    clearTouchDrag();
+    if (e.touches.length !== 1 || list(pos.group).length < 2 || e.target.closest("button,a,input,summary,details")) return;
     const p = e.touches[0];
-    if (p.clientX > 25 && window.innerWidth - p.clientX > 25) finger = p;
+    if (p.clientX > 25 && window.innerWidth - p.clientX > 25) {
+      finger = { x: p.clientX, y: p.clientY };
+      dragCard = main.querySelector(".rrp-card");
+    }
+  }, { passive: true });
+  main.addEventListener("touchmove", (e) => {
+    if (!finger || !dragCard || e.touches.length !== 1) return;
+    const p = e.touches[0];
+    const dx = p.clientX - finger.x;
+    const dy = p.clientY - finger.y;
+    if (dragLock === null) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        dragLock = "y";
+        return;
+      }
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        dragLock = "x";
+        delete dragCard.dataset.enter;
+        if (!prefersReducedMotion()) dragCard.classList.add("rrp-dragging");
+      }
+    }
+    if (dragLock === "x" && !prefersReducedMotion()) {
+      dragCard.style.transform = "translate3d(" + dx.toFixed(1) + "px, 0, 0)";
+    }
   }, { passive: true });
   main.addEventListener("touchend", (e) => {
     if (!finger) return;
-    const dx = e.changedTouches[0].clientX - finger.clientX;
-    const dy = e.changedTouches[0].clientY - finger.clientY;
-    finger = null;
-    if (Math.abs(dx) > 80 && Math.abs(dy) < Math.abs(dx) / 2) step(dx < 0 ? 1 : -1);
+    const p = e.changedTouches[0];
+    const dx = p.clientX - finger.x;
+    const dy = p.clientY - finger.y;
+    const locked = dragLock;
+    clearTouchDrag();
+    if (locked !== "y" && Math.abs(dx) > 72 && Math.abs(dy) < Math.abs(dx) * 0.65) {
+      step(dx < 0 ? 1 : -1);
+    }
   }, { passive: true });
+  main.addEventListener("touchcancel", clearTouchDrag, { passive: true });
   document.addEventListener("keydown", onKey);
   render();
   return {
@@ -505,6 +608,7 @@ export function mountPractice(host, options) {
     resetTimer,
     destroy() {
       destroyed = true;
+      clearTouchDrag();
       resetTimer();
       document.removeEventListener("keydown", onKey);
       if (dialog.open) dialog.close();

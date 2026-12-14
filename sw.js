@@ -1,5 +1,5 @@
 const PREFIX = "thesis-reread-pwa-shell-";
-const CACHE_NAME = PREFIX + "v4";
+const CACHE_NAME = PREFIX + "v8";
 const SHELL = ["index.html", "practice.js", "practice.css", "sync.js", "manifest.webmanifest",
   "icon.svg", "apple-touch-icon.png", "icon-512.png"];
 const files = SHELL.map((name) => new URL(name, self.registration.scope).href);

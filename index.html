@@ -29,16 +29,28 @@
       --on-primary: #ffffff;
       --accent: #2563eb;
       --accent-soft: rgba(37, 99, 235, 0.09);
-      --danger: #e11d48;
-      --danger-soft: rgba(225, 29, 72, 0.085);
-      --ok: #059669;
-      --ok-soft: rgba(5, 150, 105, 0.09);
-      --warn: #b45309;
-      --warn-soft: rgba(217, 119, 6, 0.1);
+      --danger: #be123c;
+      --danger-solid: #be123c;
+      --on-danger-solid: #ffffff;
+      --danger-soft: rgba(190, 18, 60, 0.09);
+      --ok: #047857;
+      --ok-solid: #047857;
+      --on-ok-solid: #ffffff;
+      --ok-soft: rgba(4, 120, 87, 0.09);
+      --warn: #92400e;
+      --warn-soft: rgba(180, 83, 9, 0.11);
       --violet: #6d28d9;
       --violet-soft: rgba(109, 40, 217, 0.09);
       --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 20px 44px -14px rgba(15, 23, 42, 0.13);
       --shadow-dock: 0 16px 40px -10px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+      /* Unified Apple Motion Tokens */
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --ease-press: cubic-bezier(0.2, 0, 0, 1);
+      --dur-instant: 110ms;
+      --dur-fast: 180ms;
+      --dur-base: 260ms;
+      --dur-sheet: 320ms;
     }
     [data-palette="obsidian"] {
       --bg: #0a0b0e;
@@ -55,9 +67,13 @@
       --on-primary: #0a0b0e;
       --accent: #60a5fa;
       --accent-soft: rgba(96, 165, 250, 0.14);
-      --danger: #fb7185;
+      --danger: #fda4af;
+      --danger-solid: #be123c;
+      --on-danger-solid: #ffffff;
       --danger-soft: rgba(251, 113, 133, 0.14);
       --ok: #34d399;
+      --ok-solid: #34d399;
+      --on-ok-solid: #0a0b0e;
       --ok-soft: rgba(52, 211, 153, 0.13);
       --warn: #fbbf24;
       --warn-soft: rgba(251, 191, 36, 0.14);
@@ -70,14 +86,21 @@
     html, body {
       margin: 0;
       min-height: 100dvh;
+      overflow-x: clip;
       background-color: var(--bg);
       background-image: radial-gradient(var(--dot) 1px, transparent 1px);
       background-size: 24px 24px;
       color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
       -webkit-font-smoothing: antialiased;
+      transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out);
     }
     body { display: flex; justify-content: center; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled { opacity: 0.45; cursor: default; }
     .shell {
       width: 100%;
       max-width: 480px;
@@ -96,6 +119,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
     }
     .header-row {
       display: flex;
@@ -110,6 +134,7 @@
       display: grid; place-items: center;
       font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
       font-size: 13px; font-weight: 700; flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
     }
     .brand-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; }
     .brand-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -127,6 +152,12 @@
       align-items: center;
       gap: 5px;
       white-space: nowrap;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out),
+        opacity var(--dur-fast) var(--ease-out);
     }
     .pill-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
     .pill-btn.warn { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); font-weight: 600; }
@@ -155,16 +186,42 @@
       gap: 14px;
       touch-action: pan-y;
       user-select: none;
-      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform var(--dur-base) var(--ease-spring),
+        opacity var(--dur-fast) var(--ease-out),
+        background-color var(--dur-base) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out);
     }
-    .card.dragging { transition: none; }
+    .card.dragging {
+      animation: none;
+      transition: none;
+      will-change: transform;
+    }
+    .card.enter-next:not(.dragging) { animation: cardEnterNext var(--dur-base) var(--ease-out) backwards; }
+    .card.enter-prev:not(.dragging) { animation: cardEnterPrev var(--dur-base) var(--ease-out) backwards; }
+    .card.enter-fade:not(.dragging) { animation: cardEnterFade var(--dur-fast) var(--ease-out) backwards; }
+    @keyframes cardEnterNext {
+      from { opacity: 0; transform: translate3d(16px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes cardEnterPrev {
+      from { opacity: 0; transform: translate3d(-16px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes cardEnterFade {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
     .stamp {
-      position: absolute; top: 18px; right: 18px;
-      padding: 4px 11px; border-radius: 999px;
+      position: absolute; top: 18px; right: 18px; z-index: 4;
+      padding: 5px 12px; border-radius: 999px;
       font-size: 11.5px; font-weight: 700; pointer-events: none;
+      opacity: 0;
+      transform: scale(0.88);
+      transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
     }
-    .stamp.ok { background: var(--ok-soft); color: var(--ok); }
-    .stamp.skip { background: var(--warn-soft); color: var(--warn); }
+    .card.dragging .stamp { transition: none; }
+    .stamp.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent); }
+    .stamp.skip { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent); }
     .card-top {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
@@ -207,17 +264,76 @@
     .cross-tab {
       border: none; background: transparent; color: var(--muted);
       padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 500; cursor: pointer;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out);
     }
-    .cross-tab.active { background: var(--surface); color: var(--ink); font-weight: 600; }
-    .quote-drawer { border-top: 1px solid var(--line); padding-top: 12px; }
+    .cross-tab.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+    /* Instant grid-row toggle + GPU-only transform/opacity reveal + rotating chevron */
+    .collapse-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: opacity var(--dur-fast) var(--ease-out);
+    }
+    .collapse-wrap.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .collapse-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+    .collapse-slot {
+      padding-top: 12px;
+      transform: translate3d(0, -8px, 0);
+      opacity: 0;
+      transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+    }
+    .collapse-wrap.open .collapse-slot {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+    .drawer-slot {
+      padding-top: 10px;
+      transform: translate3d(0, -6px, 0);
+      opacity: 0;
+      transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+    }
+    .collapse-wrap.open .drawer-slot {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+    .chev {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      transition: transform var(--dur-base) var(--ease-spring);
+    }
+    .open .chev { transform: rotate(180deg); }
+    .quote-drawer {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
     .drawer-btn {
       width: 100%; border: none; background: transparent; color: var(--ink);
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 2px 0; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+      padding: 4px 0; font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: left;
+      touch-action: manipulation;
+      transition: color var(--dur-fast) var(--ease-out), opacity var(--dur-instant) var(--ease-press);
     }
-    .drawer-btn span:last-child { color: var(--accent); flex-shrink: 0; white-space: nowrap; }
+    .drawer-btn:active { opacity: 0.72; }
+    .drawer-toggle {
+      display: inline-flex; align-items: center; gap: 4px;
+      color: var(--accent); flex-shrink: 0; white-space: nowrap;
+    }
     .quote-text {
-      margin: 10px 0 0; padding: 12px; border-radius: 13px;
+      margin: 0; padding: 12px; border-radius: 13px;
       background: var(--surface-soft); font-size: 13px; line-height: 1.72; color: var(--ink-2);
       user-select: text;
     }
@@ -227,11 +343,17 @@
     .act {
       border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink);
       border-radius: 14px; padding: 11px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out),
+        opacity var(--dur-fast) var(--ease-out);
     }
     .act.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
     .act.danger { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 28%, transparent); }
     .dock {
-      position: fixed; left: 50%; transform: translateX(-50%);
+      position: fixed; left: 50%; transform: translate3d(-50%, 0, 0);
       bottom: calc(env(safe-area-inset-bottom) + 12px);
       width: min(448px, calc(100vw - 28px));
       background: var(--surface);
@@ -241,6 +363,7 @@
       display: flex; align-items: center; gap: 8px;
       box-shadow: var(--shadow-dock);
       z-index: 30;
+      transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
     }
     .dock-voice {
       flex: 1; border: none; border-radius: 999px;
@@ -248,26 +371,102 @@
       background: var(--primary); color: var(--on-primary);
       font-size: 14px; font-weight: 600; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        opacity var(--dur-fast) var(--ease-out);
     }
     .rec-dot { width: 7px; height: 7px; border-radius: 999px; background: #f43f5e; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.28); }
+    /* Spring Bottom Sheets */
     .sheet-bg {
       position: fixed; inset: 0; z-index: 50;
       background: rgba(10, 11, 14, 0.48);
       backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      display: none; align-items: flex-end; justify-content: center;
+      display: flex; align-items: flex-end; justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      overscroll-behavior: contain;
+      transition: opacity var(--dur-fast) var(--ease-out),
+        visibility 0s linear var(--dur-sheet);
     }
-    .sheet-bg.open { display: flex; }
+    .sheet-bg.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity var(--dur-fast) var(--ease-out),
+        visibility 0s linear 0s;
+    }
     .sheet {
       width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto;
+      overscroll-behavior: contain;
       background: var(--surface);
       border-radius: 26px 26px 0 0;
-      padding: 20px 18px calc(env(safe-area-inset-bottom) + 22px);
+      padding: 12px 18px calc(env(safe-area-inset-bottom) + 22px);
       display: flex; flex-direction: column; gap: 13px;
+      box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.16);
+      transform: translate3d(0, 100%, 0);
+      transition: transform var(--dur-sheet) var(--ease-spring);
+    }
+    .sheet-bg.open .sheet { transform: translate3d(0, 0, 0); }
+    .sheet-grabber {
+      width: 36px; height: 4px; border-radius: 999px;
+      background: var(--line-strong);
+      margin: 0 auto 2px;
+      flex-shrink: 0;
+    }
+    .discard-guard {
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: var(--danger-soft);
+      border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--danger);
+      animation: cardEnterFade var(--dur-fast) var(--ease-out) backwards;
+    }
+    .discard-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .discard-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out);
+    }
+    .discard-btn.danger {
+      background: var(--danger-solid);
+      color: var(--on-danger-solid);
+      border-color: var(--danger-solid);
+    }
+    .capture-warn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--danger-soft);
+      border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+      color: var(--danger);
+      font-size: 12.5px;
+      line-height: 1.55;
+      font-weight: 500;
+      animation: cardEnterFade var(--dur-fast) var(--ease-out) backwards;
     }
     input, textarea {
       width: 100%; border: 1px solid var(--line); background: var(--surface-soft);
       color: var(--ink); border-radius: 14px; padding: 12px 13px;
       font: inherit; font-size: 15px; outline: none;
+      transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
     }
     input:focus, textarea:focus { border-color: var(--accent); background: var(--surface); }
     textarea { min-height: 132px; resize: vertical; line-height: 1.65; }
@@ -275,15 +474,69 @@
     .chip {
       border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink-2);
       border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out);
     }
     .chip.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+    /* Floating HUD Toast with optional inline Undo (stays strictly below bottom sheets) */
     .toast {
-      position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 50%; transform: translateX(-50%);
-      z-index: 70; background: var(--primary); color: var(--on-primary);
-      padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-      box-shadow: var(--shadow-dock); display: none; max-width: 90vw; text-align: center;
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 86px);
+      left: 50%;
+      z-index: 40;
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: 9px 14px;
+      border-radius: 22px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-dock);
+      max-width: min(420px, calc(100vw - 28px));
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(-50%, 10px, 0) scale(0.96);
+      transition: opacity var(--dur-fast) var(--ease-out),
+        transform var(--dur-base) var(--ease-spring),
+        visibility 0s linear var(--dur-base);
     }
-    .toast.show { display: block; pointer-events: none; }
+    .toast.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(-50%, 0, 0) scale(1);
+      transition: opacity var(--dur-fast) var(--ease-out),
+        transform var(--dur-base) var(--ease-spring),
+        visibility 0s linear 0s;
+    }
+    .toast-msg {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: normal;
+      line-height: 1.45;
+    }
+    .toast-undo {
+      border: 1px solid color-mix(in srgb, var(--on-primary) 26%, transparent);
+      background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+      color: var(--on-primary);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out);
+    }
     .empty-card {
       background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
       padding: 24px 20px; box-shadow: var(--shadow-card);
@@ -310,6 +563,153 @@
     }
     .lit-warn.danger { background: var(--danger-soft); border-left-color: var(--danger); color: var(--danger); font-weight: 600; }
     mark.hl { background: var(--danger-soft); color: var(--danger); padding: 0 4px; border-radius: 5px; font-weight: 700; }
+    .art-gallery {
+      display: flex; flex-direction: column; gap: 9px;
+      padding: 10px; border-radius: 16px;
+      background: var(--surface-soft); border: 1px solid var(--line);
+    }
+    .art-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .art-ctx {
+      font-size: 11.5px; font-weight: 600; color: var(--ink-2); line-height: 1.45; min-width: 0; flex: 1 1 150px;
+    }
+    .blind-btn {
+      flex-shrink: 0; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+      border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out);
+    }
+    .blind-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .art-grid { display: grid; gap: 8px; }
+    .art-grid.single { grid-template-columns: minmax(0, 1fr); }
+    .art-grid.pair, .art-grid.hero-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .art-fig { margin: 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .art-fig.hero { grid-column: 1 / -1; }
+    .art-zoom {
+      width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
+      padding: 4px; overflow: hidden; display: grid; place-items: center; cursor: zoom-in;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press), border-color var(--dur-fast) var(--ease-out);
+    }
+    .art-img { display: block; width: 100%; height: 196px; object-fit: contain; border-radius: 8px; }
+    .art-grid.pair .art-img { height: 132px; }
+    .art-grid.hero-three .art-fig:not(.hero) .art-img { height: 112px; }
+    .art-cap { font-size: 11px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+    .work-ctx {
+      font-size: 11.5px; line-height: 1.5; color: var(--muted);
+      padding: 6px 10px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--line);
+    }
+    .bridge-hint {
+      font-size: 11.5px; line-height: 1.5; color: var(--muted);
+      padding-left: 10px; border-left: 2px dashed var(--line-strong);
+    }
+    .flip-group { display: flex; flex-direction: column; gap: 0; }
+    .flip-row { display: flex; flex-direction: column; gap: 7px; }
+    .flip-btn {
+      width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 14px;
+      border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out);
+    }
+    .flip-btn.open { background: var(--surface-soft); color: var(--ink); border-color: var(--line-strong); }
+    .flip-hint {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; opacity: 0.82; font-weight: 500; white-space: nowrap;
+    }
+    .backside-panel {
+      border-radius: 18px; border: 1px solid var(--line-strong);
+      background: color-mix(in srgb, var(--surface-soft) 76%, var(--surface));
+      padding: 15px 14px; display: flex; flex-direction: column; gap: 13px; user-select: text;
+    }
+    .bs-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding-bottom: 10px; border-bottom: 1px solid var(--line);
+    }
+    .bs-badge {
+      font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .bs-ref { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+    .bs-bridge {
+      padding: 10px 12px; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--line); border-left: 3px solid var(--violet);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .bs-sec { display: flex; flex-direction: column; gap: 6px; }
+    .bs-sec-head { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .bs-verdict {
+      margin: 0; font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+      font-size: 15.5px; line-height: 1.64; font-weight: 600; color: var(--ink);
+    }
+    .bs-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .bs-step {
+      display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start;
+      font-size: 13px; line-height: 1.66; color: var(--ink-2);
+    }
+    .bs-step-num {
+      width: 20px; height: 20px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-strong);
+      color: var(--ink); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+      display: grid; place-items: center; margin-top: 2px;
+    }
+    .bs-redline {
+      padding: 11px 12px; border-radius: 13px; background: var(--danger-soft);
+      border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); border-left: 3px solid var(--danger);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .bs-redline-head { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--danger); }
+    .bs-redline-body { margin: 0; font-size: 13px; line-height: 1.64; color: var(--ink); }
+    .bs-follow {
+      padding: 11px 12px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .bs-fq { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.58; color: var(--ink); }
+    .bs-fa { margin: 0; padding-top: 8px; border-top: 1px dashed var(--line-strong); font-size: 13px; line-height: 1.66; color: var(--ink-2); }
+    .bs-rewrites { display: flex; flex-direction: column; gap: 6px; }
+    .bs-rewrite-pill {
+      padding: 8px 11px; border-radius: 11px; background: var(--ok-soft);
+      border: 1px solid color-mix(in srgb, var(--ok) 24%, transparent);
+      font-size: 12.5px; line-height: 1.58; color: var(--ink);
+    }
+    .bib-box {
+      margin-top: 8px; padding: 9px 11px; border-radius: 11px; background: var(--surface);
+      border: 1px solid var(--line); font-size: 11.5px; line-height: 1.55; color: var(--muted);
+      overflow-wrap: anywhere; user-select: text;
+    }
+    .photo-sheet-img {
+      display: block; width: 100%; max-height: 70dvh; object-fit: contain;
+      border-radius: 14px; background: var(--surface-soft);
+    }
+    /* Crisp tactile press feedback */
+    .pill-btn:active:not(:disabled),
+    .cross-tab:active:not(:disabled),
+    .act:active:not(:disabled),
+    .dock-voice:active:not(:disabled),
+    .chip:active:not(:disabled),
+    .blind-btn:active:not(:disabled),
+    .flip-btn:active:not(:disabled),
+    .toast-undo:active:not(:disabled),
+    .discard-btn:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+    .art-zoom:active:not(:disabled) { transform: scale(0.985); }
+    @media (hover: hover) {
+      .pill-btn:not(.active, .warn, :disabled):hover { background: var(--surface-hover); color: var(--ink); }
+      .act:not(.primary, .danger, :disabled):hover { background: var(--surface-hover); }
+      .act.primary:not(:disabled):hover, .dock-voice:not(:disabled):hover, .flip-btn:not(.open):hover { opacity: 0.92; }
+      .chip:not(.active):hover { background: var(--surface-hover); color: var(--ink); }
+      .cross-tab:not(.active):hover { color: var(--ink); }
+      .drawer-btn:hover { color: var(--accent); }
+      .toast-undo:hover { background: color-mix(in srgb, var(--on-primary) 26%, transparent); }
+    }
     @media (max-height: 610px) { .shell.practicing .rrp-image { height: 134px; } }
     [hidden], .scroll-strip:empty { display: none !important; }
     .shell, .content, #stage { min-width: 0; }
@@ -323,7 +723,6 @@
     .sync-line { margin-top: 5px; font-size: 12px; color: var(--muted); }
     #captureInput, .sheet input { font-size: 16px; }
     #captureContext { max-height: 15dvh; overflow-y: auto; }
-    .sheet { overscroll-behavior: contain; }
     @media (max-width: 374px) {
       .brand-title { font-size: 13px; }
       .shell.practicing .brand .mark { display: none; }
@@ -334,10 +733,25 @@
       .dock-voice { padding-inline: 8px; font-size: 13px; }
       .shell.practicing .content { padding-inline: 9px; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+      .pill-btn:active, .cross-tab:active, .act:active, .dock-voice:active,
+      .chip:active, .blind-btn:active, .flip-btn:active, .art-zoom:active,
+      .toast-undo:active, .discard-btn:active {
+        transform: none !important;
+      }
+      .sheet-bg .sheet { transform: none !important; }
+      .collapse-slot, .drawer-slot, .stamp { transform: none !important; }
+      .toast { transform: translate3d(-50%, 0, 0) !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="toast" role="status" id="toast"></div>
+  <div class="toast" role="status" aria-live="polite" id="toast"></div>
   <div class="shell">
     <header class="header">
       <div class="header-row">
@@ -349,9 +763,9 @@
           </div>
         </div>
         <div class="btn-row">
-          <button class="pill-btn" id="backToDeck" hidden>重读</button>
-          <button class="pill-btn" id="syncOpenBtn">同步</button>
-          <button class="pill-btn" id="themeBtn">暗夜</button>
+          <button type="button" class="pill-btn" id="backToDeck" hidden>重读</button>
+          <button type="button" class="pill-btn" id="syncOpenBtn">同步</button>
+          <button type="button" class="pill-btn" id="themeBtn">暗夜</button>
         </div>
       </div>
       <div class="scroll-strip" id="modeStrip"></div>
@@ -359,38 +773,49 @@
     </header>
 
     <main class="content">
+      <div class="scroll-strip" id="lensStrip"></div>
       <div class="scroll-strip" id="scaleStrip"></div>
       <section id="stage"></section>
     </main>
   </div>
 
   <nav class="dock" id="bottomDock" style="display:none">
-    <button class="pill-btn" id="prevBtn">上一张</button>
-    <button class="dock-voice" id="freeCaptureBtn"><span class="rec-dot"></span>随时开口 · 记一句</button>
-    <button class="pill-btn" id="logOpenBtn">已记 (<span id="queueCount">0</span>)</button>
+    <button type="button" class="pill-btn" id="prevBtn">上一张</button>
+    <button type="button" class="dock-voice" id="freeCaptureBtn"><span class="rec-dot"></span>随时开口 · 记一句</button>
+    <button type="button" class="pill-btn" id="logOpenBtn">已记 (<span id="queueCount">0</span>)</button>
   </nav>
 
-  <!-- Capture Sheet (Optimized for Doubao / iOS System Voice Keyboard — ZERO redundant web dictation button) -->
-  <div class="sheet-bg" id="captureSheet">
-    <div class="sheet">
+  <!-- Capture Sheet (Optimized for system voice keyboards — zero redundant web dictation button) -->
+  <div class="sheet-bg" id="captureSheet" aria-hidden="true" inert>
+    <div class="sheet" aria-labelledby="captureTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="header-row">
         <strong id="captureTitle" style="font-size:16px">随时开口 · 记一句</strong>
-        <button class="pill-btn" id="closeCapture">关闭</button>
+        <button type="button" class="pill-btn" id="closeCapture">关闭</button>
       </div>
+      <div class="discard-guard" id="captureDiscardGuard" hidden role="alert">
+        <span>有未保存的口述内容，确定放弃吗？</span>
+        <div class="discard-actions">
+          <button type="button" class="discard-btn" id="keepCaptureBtn">继续编辑</button>
+          <button type="button" class="discard-btn danger" id="confirmDiscardBtn">放弃内容</button>
+        </div>
+      </div>
+      <div class="capture-warn" id="captureInlineWarn" hidden role="alert"></div>
       <div id="captureContext" style="display:none" class="quote-text"></div>
       <div style="font-size:12.5px;color:var(--muted)">直接用豆包或系统输入法语音输入即可。原话会先存本机，再自动追加同步到 GitHub 私有仓库。</div>
       <textarea id="captureInput" maxlength="8000" aria-label="口述或笔记" placeholder="点这里，用输入法的语音键说出想法或需要核对的地方。"></textarea>
       <div class="chips" id="hintChips"></div>
-      <button class="act primary" id="saveCaptureBtn" style="width:100%;padding:13px">保存并自动同步到 GitHub</button>
+      <button type="button" class="act primary" id="saveCaptureBtn" style="width:100%;padding:13px">保存并自动同步到 GitHub</button>
     </div>
   </div>
 
   <!-- GitHub Bidirectional Sync Sheet -->
-  <div class="sheet-bg" id="syncSheet">
-    <div class="sheet">
+  <div class="sheet-bg" id="syncSheet" aria-hidden="true" inert>
+    <div class="sheet" aria-labelledby="syncSheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="header-row">
-        <strong style="font-size:16px">GitHub 私有仓库双向同步</strong>
-        <button class="pill-btn" id="closeSync">关闭</button>
+        <strong id="syncSheetTitle" style="font-size:16px">GitHub 私有仓库双向同步</strong>
+        <button type="button" class="pill-btn" id="closeSync">关闭</button>
       </div>
       <p class="summary" style="font-size:13px">
         页面只包含通用界面。请用仅限目标私有仓库的 GitHub 细粒度令牌，授予 <code>Contents: Read &amp; Write</code>。令牌仅存于本机浏览器。拉取后可离线看图练习，口述会单独追加到私有仓库。
@@ -399,39 +824,54 @@
       <input id="ghBranch" placeholder="分支（默认 main）" value="main" />
       <input id="ghToken" autocomplete="off" type="password" placeholder="GitHub 细粒度令牌" />
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button class="act primary" id="pullNowBtn">拉取最新论文卡包</button>
-        <button class="act" id="pushNowBtn">推送待同步口述</button>
+        <button type="button" class="act primary" id="pullNowBtn">拉取最新论文卡包</button>
+        <button type="button" class="act" id="pushNowBtn">推送待同步口述</button>
       </div>
-      <button class="act" id="reviewSyncBtn" hidden>同步本轮自评</button>
+      <button type="button" class="act" id="reviewSyncBtn" hidden>同步本轮自评</button>
       <small id="reviewSyncHint" hidden>练完一轮再同步。只传题号、掌握程度和时间，同一道题保留较新的自评。</small>
-      <button class="act" id="localPreviewBtn" style="display:none">本机开发预览（直连 127.0.0.1）</button>
+      <button type="button" class="act" id="localPreviewBtn" style="display:none">本机开发预览（直连 127.0.0.1）</button>
       <div id="syncStatusText" style="font-size:12px;color:var(--muted);line-height:1.6"></div>
     </div>
   </div>
 
   <!-- Cross-Chapter "合起来看" Sheet -->
-  <div class="sheet-bg" id="synthSheet">
-    <div class="sheet">
+  <div class="sheet-bg" id="synthSheet" aria-hidden="true" inert>
+    <div class="sheet" aria-labelledby="synthTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="header-row">
         <strong id="synthTitle" style="font-size:16px">合起来看</strong>
-        <button class="pill-btn" id="closeSynth">关闭</button>
+        <button type="button" class="pill-btn" id="closeSynth">关闭</button>
       </div>
       <div id="synthBody" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
   </div>
 
-  <!-- Local Captured Notes Log Sheet -->
-  <div class="sheet-bg" id="logSheet">
-    <div class="sheet">
+  <!-- Artwork Lightbox Sheet -->
+  <div class="sheet-bg" id="photoSheet" aria-hidden="true" inert>
+    <div class="sheet" aria-labelledby="photoSheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="header-row">
-        <strong style="font-size:16px">手机已记口述与同步队列</strong>
-        <button class="pill-btn" id="closeLog">关闭</button>
+        <strong id="photoSheetTitle" style="font-size:14.5px">作品图版</strong>
+        <button type="button" class="pill-btn" id="closePhoto">关闭</button>
+      </div>
+      <img id="photoSheetImg" class="photo-sheet-img" alt="" />
+    </div>
+  </div>
+
+  <!-- Local Captured Notes Log Sheet -->
+  <div class="sheet-bg" id="logSheet" aria-hidden="true" inert>
+    <div class="sheet" aria-labelledby="logSheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="header-row">
+        <strong id="logSheetTitle" style="font-size:16px">手机已记口述与同步队列</strong>
+        <button type="button" class="pill-btn" id="closeLog">关闭</button>
       </div>
       <div id="logList" style="display:flex;flex-direction:column;gap:8px"></div>
       <div style="display:flex;gap:8px">
-        <button class="act primary" id="retryPushBtn" style="flex:1">立即同步待传项</button>
-        <button class="act" id="exportLogBtn" style="flex:1">导出 JSON 备份</button>
+        <button type="button" class="act primary" id="retryPushBtn" style="flex:1">立即同步待传项</button>
+        <button type="button" class="act" id="exportLogBtn" style="flex:1">导出 JSON 备份</button>
       </div>
+      <div id="logStatusText" style="font-size:12px;color:var(--muted);line-height:1.55" hidden></div>
     </div>
   </div>
 
@@ -453,6 +893,8 @@
       { id: "fix_card_misreading", label: "卡片概括有误" },
     ];
 
+    const CHEV_SVG = '<svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
     const K_VIEW = "rr_pwa_active_view";
     const K_POSITION = "rr_pwa_practice_position";
     const queryView = new URLSearchParams(location.search).get("view");
@@ -464,29 +906,306 @@
     let reviewLocal = loadJson(K_REVIEW, {});
     let mode = "browse";
     let deck = "all";
+    let lens = "all";
     let scale = "all";
+    let deepDiveId = null;
     let idx = 0;
     let crossIdx = 0;
+    let backsideOpen = false;
+    let blindTest = false;
     let drawerOpen = false;
     let activeCapTarget = null;
+    let activeCapOrigin = null;
     let activeCapMode = "free_voice";
+    let activeCapIntent = "note";
     let selectedHint = null;
-    let dragX0 = null;
-    let dragDx = 0;
+    let cardEnterDir = "none";
+    let undoSeq = 0;
+    let lastUndo = null;
+    let toastTimer = null;
+    let toastActiveToken = null;
+    let toastHovered = false;
+    let toastFocused = false;
+    let toastDuration = 2400;
+    let sheetReturnFocus = null;
+    let discardArmed = false;
+    let activeCancelDrag = null;
+
+    const STORAGE_ERR = "设备存储空间不足或存储被禁用，未能保存。请保留当前内容后重试。";
 
     function loadJson(key, fallback) {
       try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
     }
     function saveJson(key, val) {
-      try { localStorage.setItem(key, JSON.stringify(val)); }
-      catch { throw new Error("设备存储空间不足或存储被禁用，未能保存。请保留当前内容后重试。"); }
+      try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+      catch { return false; }
     }
-    function showToast(msg) {
+    function saveJsonOrThrow(key, val) {
+      if (!saveJson(key, val)) throw new Error(STORAGE_ERR);
+    }
+    function prefersReducedMotion() {
+      return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    }
+    function maskBlindTitles(text) {
+      return String(text || "").replace(/《[^》]{1,60}》/gu, "《待辨认作品》");
+    }
+    function deckOriginDestination(data = deckData) {
+      const dest = data?._origin?.destination;
+      return typeof dest === "string" && dest.trim() ? dest.trim() : null;
+    }
+    function activeReviewScope() {
+      return deckOriginDestination() || "unscoped";
+    }
+    function reviewStorageKey(scope) {
+      return K_REVIEW + "::" + scope;
+    }
+    function reviewKey(cardId, scope = activeReviewScope()) {
+      return scope + "::" + cardId;
+    }
+    function loadScopeReviews(scope = activeReviewScope()) {
+      const fresh = loadJson(reviewStorageKey(scope), null);
+      if (fresh && typeof fresh === "object" && !Array.isArray(fresh)) return fresh;
+      const legacyAll = loadJson(K_REVIEW, {});
+      const out = {};
+      if (legacyAll && typeof legacyAll === "object" && !Array.isArray(legacyAll)) {
+        const prefix = scope + "::";
+        for (const [k, v] of Object.entries(legacyAll)) {
+          if (k.startsWith(prefix)) {
+            out[k.slice(prefix.length)] = v;
+          } else if (!k.includes("::") && v && (v.practice_dest === scope || (!v.practice_dest && scope === "local"))) {
+            if (!out[k]) out[k] = v;
+          }
+        }
+      }
+      return out;
+    }
+    function hydrateScopeReviews(scope = activeReviewScope()) {
+      const map = loadScopeReviews(scope);
+      const next = { ...reviewLocal };
+      for (const [cardId, entry] of Object.entries(map)) {
+        next[reviewKey(cardId, scope)] = entry;
+      }
+      reviewLocal = next;
+      return map;
+    }
+    function writeScopeReviewPatch(scope, updates, deletes = []) {
+      // Always re-read this scope's latest storage map so multi-tab writes never overwrite each other.
+      const fresh = { ...loadScopeReviews(scope) };
+      for (const [cardId, value] of Object.entries(updates)) {
+        fresh[cardId] = value;
+      }
+      for (const cardId of deletes) {
+        delete fresh[cardId];
+      }
+      if (!saveJson(reviewStorageKey(scope), fresh)) return false;
+      const nextMem = { ...reviewLocal };
+      for (const [cardId, value] of Object.entries(updates)) {
+        nextMem[reviewKey(cardId, scope)] = value;
+      }
+      for (const cardId of deletes) {
+        delete nextMem[reviewKey(cardId, scope)];
+      }
+      reviewLocal = nextMem;
+      return true;
+    }
+    function readReviewEntry(cardId, scope = activeReviewScope()) {
+      return reviewLocal[reviewKey(cardId, scope)] || null;
+    }
+    function isBlindMaskedForCard(card) {
+      return Boolean(card && resolveCardPictureKeys(card).length > 0 && blindTest && !backsideOpen);
+    }
+    function captureTargetForCard(card, activeTab) {
+      if (!card || !activeTab) return card;
+      return {
+        ...card,
+        title: activeTab.prompt || card.title,
+        chapter_key: activeTab.chapter_key || card.chapter_key,
+        source_file: activeTab.source_file || card.source_file,
+        source_line: activeTab.line ?? null,
+        quote_snapshot: activeTab.quote || "",
+        _tabLabel: activeTab.label || "",
+      };
+    }
+
+    function hideToast() {
       const el = document.getElementById("toast");
-      el.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = null;
+      toastActiveToken = null;
+      toastHovered = false;
+      toastFocused = false;
+      el.classList.remove("show");
+    }
+
+    function clearUndoState() {
+      lastUndo = null;
+      if (toastActiveToken != null) hideToast();
+    }
+
+    function armToastTimer(ms) {
+      clearTimeout(toastTimer);
+      if (toastHovered || toastFocused) return;
+      const token = toastActiveToken;
+      toastTimer = setTimeout(() => {
+        const el = document.getElementById("toast");
+        el.classList.remove("show");
+        toastTimer = null;
+        if (token != null && lastUndo?.token === token) {
+          lastUndo = null;
+        }
+        toastActiveToken = null;
+      }, ms);
+    }
+
+    function pauseToastTimer() {
+      if (toastTimer != null) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+    }
+
+    function resumeToastTimer() {
+      const el = document.getElementById("toast");
+      if (!toastHovered && !toastFocused && el.classList.contains("show")) {
+        armToastTimer(1600);
+      }
+    }
+
+    function showToast(msg, opts = {}) {
+      const el = document.getElementById("toast");
+      clearTimeout(toastTimer);
+      toastTimer = null;
+      toastHovered = false;
+      toastFocused = false;
+      el.replaceChildren();
+      const span = document.createElement("span");
+      span.className = "toast-msg";
+      span.textContent = msg;
+      el.appendChild(span);
+      if (opts.undoToken != null) {
+        toastActiveToken = opts.undoToken;
+        const undoBtn = document.createElement("button");
+        undoBtn.type = "button";
+        undoBtn.className = "toast-undo";
+        undoBtn.textContent = "撤销";
+        const token = opts.undoToken;
+        undoBtn.onclick = () => undoLastAdvance(token);
+        el.appendChild(undoBtn);
+      } else {
+        toastActiveToken = null;
+        lastUndo = null;
+      }
       el.classList.add("show");
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+      toastDuration = opts.duration || (opts.undoToken != null ? 4200 : 2400);
+      armToastTimer(toastDuration);
+    }
+
+    const toastEl = document.getElementById("toast");
+    toastEl.addEventListener("pointerenter", () => {
+      toastHovered = true;
+      pauseToastTimer();
+    });
+    toastEl.addEventListener("pointerleave", () => {
+      toastHovered = false;
+      resumeToastTimer();
+    });
+    toastEl.addEventListener("focusin", () => {
+      toastFocused = true;
+      pauseToastTimer();
+    });
+    toastEl.addEventListener("focusout", (e) => {
+      if (!toastEl.contains(e.relatedTarget)) {
+        toastFocused = false;
+        resumeToastTimer();
+      }
+    });
+
+    function syncShellInert() {
+      const anyOpen = Boolean(document.querySelector(".sheet-bg.open"));
+      const shell = document.querySelector(".shell");
+      const dock = document.getElementById("bottomDock");
+      if (shell) shell.inert = anyOpen;
+      if (dock) dock.inert = anyOpen;
+    }
+
+    function openSheet(id, focusEl = null) {
+      const bg = document.getElementById(id);
+      if (!bg) return;
+      clearUndoState();
+      hideToast();
+      document.querySelectorAll(".sheet-bg.open").forEach((other) => {
+        if (other.id !== id) closeSheet(other.id, { force: true, restoreFocus: false });
+      });
+      sheetReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      bg.inert = false;
+      bg.setAttribute("aria-hidden", "false");
+      const panel = bg.querySelector(".sheet");
+      if (panel) {
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+      }
+      bg.classList.add("open");
+      syncShellInert();
+      requestAnimationFrame(() => {
+        const target = focusEl || bg.querySelector("button, input, textarea");
+        target?.focus?.({ preventScroll: true });
+      });
+    }
+
+    function resetCaptureInlineWarn() {
+      const el = document.getElementById("captureInlineWarn");
+      if (el) { el.hidden = true; el.textContent = ""; }
+    }
+    function showCaptureInlineWarn(msg) {
+      const el = document.getElementById("captureInlineWarn");
+      if (!el) return;
+      el.textContent = msg;
+      el.hidden = false;
+      el.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
+    function resetDiscardGuard() {
+      discardArmed = false;
+      const guard = document.getElementById("captureDiscardGuard");
+      if (guard) guard.hidden = true;
+    }
+
+    function closeSheet(id, { force = false, restoreFocus = true } = {}) {
+      const bg = document.getElementById(id);
+      if (!bg || !bg.classList.contains("open")) return true;
+      if (id === "captureSheet" && !force) {
+        const hasDraft = document.getElementById("captureInput").value.trim().length > 0;
+        if (hasDraft) {
+          const guard = document.getElementById("captureDiscardGuard");
+          guard.hidden = false;
+          discardArmed = true;
+          guard.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          document.getElementById("keepCaptureBtn")?.focus({ preventScroll: true });
+          return false;
+        }
+      }
+      if (id === "captureSheet") {
+        resetDiscardGuard();
+        resetCaptureInlineWarn();
+        activeCapOrigin = null;
+        activeCapTarget = null;
+      }
+      bg.classList.remove("open");
+      bg.setAttribute("aria-hidden", "true");
+      bg.inert = true;
+      const panel = bg.querySelector(".sheet");
+      if (panel) {
+        panel.removeAttribute("role");
+        panel.removeAttribute("aria-modal");
+      }
+      syncShellInert();
+      if (restoreFocus && sheetReturnFocus && sheetReturnFocus.isConnected) {
+        const target = sheetReturnFocus;
+        sheetReturnFocus = null;
+        requestAnimationFrame(() => target.focus({ preventScroll: true }));
+      } else if (restoreFocus) {
+        sheetReturnFocus = null;
+      }
+      return true;
     }
 
     function applyPalette(p) {
@@ -498,7 +1217,7 @@
     }
 
     function getQueue() { return loadJson(K_QUEUE, []); }
-    function setQueue(list) { saveJson(K_QUEUE, list); updateSyncIndicators(); }
+    function setQueue(list) { saveJsonOrThrow(K_QUEUE, list); updateSyncIndicators(); }
 
     function updateSyncIndicators() {
       const queue = getQueue();
@@ -524,27 +1243,86 @@
     }
 
     function priorityFor(card) {
-      const local = reviewLocal[card.id] || { r: 0, s: 0 };
+      const local = readReviewEntry(card.id) || { r: 0, s: 0 };
       return (card.neglect_priority || 40) + (local.s || 0) * 9 - (local.r || 0) * 6;
+    }
+
+    function resolveCardBackside(card) {
+      if (!card) return null;
+      if (card.backside) return card.backside;
+      if (card.practice) {
+        const p = card.practice;
+        const steps = [p.basis, p.point].filter((s) => typeof s === "string" && s.trim().length > 0);
+        const workCtx = [p.label, p.topic].filter((s) => typeof s === "string" && s.trim().length > 0).join(" · ");
+        return {
+          role_badge: card.kicker,
+          work_context: workCtx || undefined,
+          verdict_30s: p.answer || "",
+          argument_steps: steps,
+          redline_guard: p.limit || "",
+          follow_up_q: p.follow || "",
+          follow_up_reply: p.reply || "",
+        };
+      }
+      return null;
+    }
+
+    function resolveCardPictureKeys(card) {
+      const pics = deckData?.reread?.practice?.pictures;
+      if (!card || !pics) return [];
+      const raw = (card.picture_keys && card.picture_keys.length)
+        ? card.picture_keys
+        : (card.practice && card.practice.pictures ? card.practice.pictures : []);
+      return raw.filter((k) => Boolean(pics[k] && pics[k].jpeg));
+    }
+
+    function openPhotoSheet(picKey) {
+      const pic = deckData?.reread?.practice?.pictures?.[picKey];
+      if (!pic) return;
+      const masked = blindTest && !backsideOpen;
+      document.getElementById("photoSheetTitle").textContent = masked ? "盲测图版细节" : (pic.caption || "作品图版");
+      const img = document.getElementById("photoSheetImg");
+      img.src = "data:image/jpeg;base64," + pic.jpeg;
+      img.alt = masked ? "盲测作品图版" : (pic.alt || pic.caption || "");
+      openSheet("photoSheet", document.getElementById("closePhoto"));
+    }
+
+    function activeDeepDiveTopic() {
+      const topics = deckData?.reread?.deep_dives;
+      if (!Array.isArray(topics) || !topics.length) return null;
+      return topics.find((t) => t.id === deepDiveId) || topics[0];
     }
 
     function filteredCards() {
       if (!deckData || !deckData.reread) return [];
+      if (mode === "deep_dive") {
+        const topic = activeDeepDiveTopic();
+        if (topic && Array.isArray(topic.card_ids) && topic.card_ids.length) {
+          deepDiveId = topic.id;
+          const byId = new Map(deckData.reread.cards.map((c) => [c.id, c]));
+          let ordered = topic.card_ids.map((id) => byId.get(id)).filter(Boolean);
+          if (scale !== "all") ordered = ordered.filter((c) => c.scale === scale);
+          return ordered;
+        }
+      }
       let list = deckData.reread.cards.slice();
       if (mode === "challenge") list = list.filter((c) => ["inference", "evidence", "wording", "defense"].includes(c.deck));
       else if (mode === "changes") list = list.filter((c) => c.deck === "changes");
-      else if (mode === "deep_dive" && deckData.reread.deep_dives && deckData.reread.deep_dives.length) {
-        const firstIds = new Set(deckData.reread.deep_dives[0].card_ids);
-        const sub = list.filter((c) => firstIds.has(c.id));
-        if (sub.length) list = sub;
+      else if (deck === "all" && lens === "all") {
+        list = list.filter((c) => c.deck !== "literature");
       }
       if (deck !== "all") list = list.filter((c) => c.deck === deck);
+      if (lens !== "all") list = list.filter((c) => c.cafa_lens === lens);
       if (scale !== "all") list = list.filter((c) => c.scale === scale);
       list.sort((a, b) => priorityFor(b) - priorityFor(a));
       return list;
     }
 
     function setPractice(active, cardId = null, follow = false) {
+      if (active) {
+        clearUndoState();
+        hideToast();
+      }
       initialFollow = follow;
       practicing = active;
       initialCardId = cardId;
@@ -552,87 +1330,286 @@
       if (active) url.searchParams.set("view", "defense");
       else url.searchParams.delete("view");
       history.replaceState(null, "", url);
-      try { saveJson(K_VIEW, active ? "defense" : "cards"); } catch (e) { showToast(e.message); }
+      if (!saveJson(K_VIEW, active ? "defense" : "cards")) showToast(STORAGE_ERR, { duration: 3600 });
+      cardEnterDir = "fade";
       renderAll();
       if (active && navigator.onLine && !isLocalhost() && !hasPractice(deckData?.reread)) void pullFromGithub(true);
       window.scrollTo(0, 0);
     }
 
+    function syncStrip(container, items) {
+      const existing = Array.from(container.children);
+      const sameKeys = existing.length === items.length
+        && existing.every((node, i) => node.dataset && node.dataset.stripKey === items[i].key);
+      if (sameKeys) {
+        items.forEach((item, i) => {
+          const b = existing[i];
+          b.className = "pill-btn" + (item.active ? " active" : "");
+          b.setAttribute("aria-pressed", String(Boolean(item.active)));
+          if (b.textContent !== item.label) b.textContent = item.label;
+          if (item.title) b.title = item.title;
+          else b.removeAttribute("title");
+          b.onclick = item.onClick;
+        });
+        return;
+      }
+      const focusedKey = container.contains(document.activeElement)
+        ? document.activeElement?.dataset?.stripKey
+        : null;
+      container.replaceChildren();
+      items.forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.stripKey = item.key;
+        b.className = "pill-btn" + (item.active ? " active" : "");
+        b.setAttribute("aria-pressed", String(Boolean(item.active)));
+        b.textContent = item.label;
+        if (item.title) b.title = item.title;
+        b.onclick = item.onClick;
+        container.appendChild(b);
+      });
+      if (focusedKey) {
+        const match = Array.from(container.children).find((node) => node.dataset.stripKey === focusedKey);
+        match?.focus({ preventScroll: true });
+      }
+    }
+
     function renderStrips() {
       const mStrip = document.getElementById("modeStrip");
       const dStrip = document.getElementById("deckStrip");
+      const lStrip = document.getElementById("lensStrip");
       const sStrip = document.getElementById("scaleStrip");
-      mStrip.innerHTML = ""; dStrip.innerHTML = ""; sStrip.innerHTML = "";
       document.getElementById("backToDeck").hidden = !practicing || !deckData;
-      if (!deckData || practicing) return;
+      if (!deckData || practicing) {
+        mStrip.replaceChildren(); dStrip.replaceChildren(); lStrip.replaceChildren(); sStrip.replaceChildren();
+        return;
+      }
 
-      const practiceBtn = document.createElement("button");
-      practiceBtn.className = "pill-btn" + (practicing ? " active" : "");
-      practiceBtn.textContent = "答辩练习";
-      practiceBtn.setAttribute("aria-pressed", String(practicing));
-      practiceBtn.onclick = () => setPractice(true);
-      mStrip.appendChild(practiceBtn);
-      mStrip.scrollLeft = 0;
-      deckData.reread.reading_modes.forEach((m) => {
-        const b = document.createElement("button");
-        b.className = "pill-btn" + (mode === m.id ? " active" : "");
-        b.textContent = m.label;
-        b.onclick = () => { mode = m.id; idx = 0; crossIdx = 0; drawerOpen = false; renderAll(); };
-        mStrip.appendChild(b);
-      });
+      const modeItems = [
+        {
+          key: "mode:practice",
+          label: "答辩练习",
+          active: practicing,
+          onClick: () => setPractice(true),
+        },
+        ...deckData.reread.reading_modes.map((m) => ({
+          key: "mode:" + m.id,
+          label: m.label,
+          active: mode === m.id,
+          onClick: () => {
+            clearUndoState();
+            mode = m.id;
+            if (m.id === "changes" || m.id === "deep_dive") { deck = "all"; lens = "all"; scale = "all"; }
+            if (m.id === "deep_dive") {
+              const topics = deckData.reread.deep_dives || [];
+              if (!topics.some((t) => t.id === deepDiveId)) deepDiveId = topics[0]?.id || null;
+            }
+            idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        })),
+      ];
+      syncStrip(mStrip, modeItems);
 
-      [{ id: "all", label: "全部卡包" }, ...deckData.reread.decks].forEach((d) => {
-        const b = document.createElement("button");
-        b.className = "pill-btn" + (deck === d.id ? " active" : "");
-        b.textContent = d.label + (d.count ? " " + d.count : "");
-        b.onclick = () => {
-          if (d.id === "defense" && hasPractice(deckData.reread)) return setPractice(true);
-          deck = d.id; idx = 0; crossIdx = 0; drawerOpen = false; renderAll(); };
-        dStrip.appendChild(b);
-      });
+      const deckItems = [{ id: "all", label: "全部卡包" }, ...deckData.reread.decks].map((d) => ({
+        key: "deck:" + d.id,
+        label: d.label + (d.count ? " " + d.count : ""),
+        active: deck === d.id,
+        onClick: () => {
+          clearUndoState();
+          deck = d.id;
+          if (d.id !== "inference") lens = "all";
+          if (
+            mode === "deep_dive"
+            || (mode === "changes" && d.id !== "changes")
+            || (mode === "challenge" && !["inference", "evidence", "wording", "defense"].includes(d.id))
+          ) {
+            mode = "browse";
+          }
+          idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+          cardEnterDir = "fade";
+          renderAll();
+        },
+      }));
+      syncStrip(dStrip, deckItems);
 
-      [{ id: "all", label: "全部尺度" }, ...deckData.reread.scales].forEach((s) => {
-        const b = document.createElement("button");
-        b.className = "pill-btn" + (scale === s.id ? " active" : "");
-        b.textContent = s.label;
-        b.onclick = () => { scale = s.id; idx = 0; crossIdx = 0; drawerOpen = false; renderAll(); };
-        sStrip.appendChild(b);
-      });
+      // Dynamic contextual strip: deep-dive topic selector in deep_dive mode, or lens strip when inference/lens active
+      const lenses = deckData.reread.cafa_lenses || [];
+      const topics = deckData.reread.deep_dives || [];
+      if (mode === "deep_dive" && topics.length) {
+        const activeTopic = activeDeepDiveTopic();
+        syncStrip(lStrip, topics.map((t) => ({
+          key: "deep:" + t.id,
+          label: t.title,
+          title: t.question || t.title,
+          active: activeTopic?.id === t.id,
+          onClick: () => {
+            clearUndoState();
+            deepDiveId = t.id;
+            idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        })));
+      } else if (lenses.length && (deck === "inference" || lens !== "all") && mode !== "changes" && mode !== "deep_dive") {
+        syncStrip(lStrip, [{ id: "all", label: "全部视角" }, ...lenses].map((item) => ({
+          key: "lens:" + item.id,
+          label: item.label,
+          title: item.hint || "",
+          active: lens === item.id,
+          onClick: () => {
+            clearUndoState();
+            lens = item.id;
+            if (item.id !== "all") {
+              if (deck === "all") deck = "inference";
+              scale = "all";
+            }
+            idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        })));
+      } else {
+        lStrip.replaceChildren();
+      }
+
+      if (mode !== "changes" && mode !== "deep_dive") {
+        syncStrip(sStrip, [{ id: "all", label: "全部尺度" }, ...deckData.reread.scales].map((s) => ({
+          key: "scale:" + s.id,
+          label: s.label,
+          active: scale === s.id,
+          onClick: () => {
+            clearUndoState();
+            scale = s.id; idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        })));
+      } else {
+        sStrip.replaceChildren();
+      }
+    }
+
+    function undoLastAdvance(expectedToken) {
+      if (!lastUndo || (expectedToken != null && lastUndo.token !== expectedToken)) return;
+      const snap = lastUndo;
+      const scope = snap.prevScope || activeReviewScope();
+      const freshEntry = loadScopeReviews(scope)[snap.cardId] || null;
+      let ok = false;
+      if (snap.prevRec === null) {
+        ok = writeScopeReviewPatch(scope, {}, [snap.cardId]);
+      } else {
+        const restored = freshEntry
+          ? { ...freshEntry, r: snap.prevRec.r, s: snap.prevRec.s }
+          : { ...snap.prevRec };
+        ok = writeScopeReviewPatch(scope, { [snap.cardId]: restored });
+      }
+      if (!ok) {
+        showToast(STORAGE_ERR, { duration: 3600 });
+        return;
+      }
+      lastUndo = null;
+      mode = snap.prevMode;
+      deck = snap.prevDeck;
+      lens = snap.prevLens;
+      scale = snap.prevScale;
+      deepDiveId = snap.prevDeepDiveId;
+      const restoredList = filteredCards();
+      const restoredIndex = restoredList.findIndex((c) => c.id === snap.cardId);
+      idx = restoredIndex >= 0 ? restoredIndex : snap.prevIdx;
+      crossIdx = snap.prevCrossIdx;
+      backsideOpen = snap.prevBacksideOpen;
+      drawerOpen = snap.prevDrawerOpen;
+      cardEnterDir = "prev";
+      renderStrips();
+      renderStage();
+      showToast("已撤销，回到上一张", { duration: 1800 });
     }
 
     function advance(action, delta) {
       const list = filteredCards();
       if (!list.length) return;
-      const card = list[idx % list.length];
-      const rec = reviewLocal[card.id] || { r: 0, s: 0 };
-      if (action === "skip") rec.s += 1;
-      else if (action === "stand") rec.r += 1;
-      reviewLocal[card.id] = rec;
-      try { saveJson(K_REVIEW, reviewLocal); } catch (e) { showToast(e.message); }
-      idx = (idx + delta + list.length) % list.length;
+      const curPos = idx % list.length;
+      const card = list[curPos];
+      const nextCardId = list.length > 1
+        ? list[(curPos + delta + list.length) % list.length].id
+        : card.id;
+
+      const reversible = action === "stand" || action === "skip";
+      let token = null;
+      if (reversible) {
+        const scope = activeReviewScope();
+        const existing = loadScopeReviews(scope)[card.id] || null;
+        const rec = { r: 0, s: 0, ...existing };
+        if (action === "skip") rec.s = (rec.s || 0) + 1;
+        else if (action === "stand") rec.r = (rec.r || 0) + 1;
+        if (!writeScopeReviewPatch(scope, { [card.id]: rec })) {
+          showToast(STORAGE_ERR, { duration: 3600 });
+          return;
+        }
+        token = ++undoSeq;
+        lastUndo = {
+          token,
+          cardId: card.id,
+          prevScope: scope,
+          action,
+          prevIdx: curPos,
+          prevCrossIdx: crossIdx,
+          prevBacksideOpen: backsideOpen,
+          prevDrawerOpen: drawerOpen,
+          prevMode: mode,
+          prevDeck: deck,
+          prevLens: lens,
+          prevScale: scale,
+          prevDeepDiveId: deepDiveId,
+          prevRec: existing ? { ...existing } : null,
+        };
+      } else {
+        clearUndoState();
+      }
+
+      const nextList = filteredCards();
+      const nextPos = nextList.findIndex((c) => c.id === nextCardId);
+      idx = nextPos >= 0 ? nextPos : ((curPos + delta + nextList.length) % nextList.length);
       crossIdx = 0;
+      backsideOpen = false;
       drawerOpen = false;
+      cardEnterDir = delta < 0 ? "prev" : "next";
       renderStage();
+
+      if (reversible && token != null) {
+        showToast(action === "stand" ? "已记为站得住" : "已移至稍后再看", { undoToken: token });
+      }
     }
 
     function openSynthesis(card) {
-      document.getElementById("synthTitle").textContent = "合起来看 · " + card.kicker;
+      const masked = isBlindMaskedForCard(card);
+      const displayKicker = masked
+        ? (card.deck === "cross_chapter" ? "盲测个案" : maskBlindTitles(card.kicker))
+        : card.kicker;
+      document.getElementById("synthTitle").textContent = "合起来看 · " + displayKicker;
       const body = document.getElementById("synthBody");
       body.innerHTML = "";
       const p = document.createElement("p");
       p.className = "summary";
-      p.textContent = card.summary;
+      p.textContent = masked ? maskBlindTitles(card.summary || "") : (card.summary || "");
       body.appendChild(p);
       (card.cross_tabs || []).forEach((t) => {
         const row = document.createElement("div");
         row.className = "log-row";
+        const tabLabel = masked ? maskBlindTitles(t.label || "") : (t.label || "");
+        const secLabel = masked ? maskBlindTitles(t.section_label || "") : (t.section_label || "");
+        const promptText = masked ? maskBlindTitles(t.prompt || "") : (t.prompt || "");
+        const fullQuote = masked ? maskBlindTitles(t.quote || "") : (t.quote || "");
+        const quoteText = fullQuote.slice(0, 150);
         row.innerHTML =
-          '<strong style="font-size:12.5px;color:var(--accent)">' + escapeHtml(t.label) + " · " + escapeHtml(t.section_label) + "</strong>" +
-          '<div style="font-family:\'Songti SC\',serif;font-size:15.5px;font-weight:600;line-height:1.45">' + escapeHtml(t.prompt) + "</div>" +
-          '<div style="font-size:12.5px;color:var(--ink-2);line-height:1.6">' + escapeHtml((t.quote || "").slice(0, 150)) + "…</div>";
+          '<strong style="font-size:12.5px;color:var(--accent)">' + escapeHtml(tabLabel) + " · " + escapeHtml(secLabel) + "</strong>" +
+          '<div style="font-family:\'Songti SC\',serif;font-size:15.5px;font-weight:600;line-height:1.45">' + escapeHtml(promptText) + "</div>" +
+          '<div style="font-size:12.5px;color:var(--ink-2);line-height:1.6">' + escapeHtml(quoteText) + (fullQuote.length > 150 ? "…" : "") + "</div>";
         body.appendChild(row);
       });
-      document.getElementById("synthSheet").classList.add("open");
+      openSheet("synthSheet", document.getElementById("closeSynth"));
     }
 
     function escapeHtml(str) {
@@ -640,6 +1617,9 @@
     }
 
     function renderStage() {
+      activeCancelDrag = null;
+      const enterDir = cardEnterDir;
+      cardEnterDir = "none";
       const stage = document.getElementById("stage");
       const dock = document.getElementById("bottomDock");
       practice?.destroy();
@@ -656,12 +1636,14 @@
           '<h1 class="title">随时看图、练习答辩和记录想法</h1>' +
           '<p class="summary">首次使用请连接自己的 GitHub 私有仓库。卡包缓存在本机，断网也能练习。使用豆包或系统输入法记下想法，联网后即可在桌面收件箱整理。</p>';
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = "act primary";
         btn.textContent = "配置 GitHub 私有仓库并拉取卡包";
         btn.onclick = openSyncSheet;
         box.appendChild(btn);
         if (isLocalhost()) {
           const localBtn = document.createElement("button");
+          localBtn.type = "button";
           localBtn.className = "act";
           localBtn.textContent = "本机直接预览（读取 127.0.0.1 实时工作稿）";
           localBtn.onclick = pullFromLocalhost;
@@ -682,6 +1664,7 @@
           box.className = "empty-card";
           box.innerHTML = '<h1 class="title">更新卡包即可练习</h1><p class="summary">当前缓存还没有图文练习。联网后拉取最新卡包，原来的口述和自评会保留。</p>';
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.className = "act primary";
           btn.textContent = "同步卡包";
           btn.onclick = openSyncSheet;
@@ -694,71 +1677,174 @@
           reread: deckData.reread, storageKey: K_POSITION, initialCardId, initialFollow,
           onVoice: (card) => openCaptureSheet(card, "card_response"),
           getLevel: (card) => {
-            const mark = reviewLocal[card.id];
+            const scope = activeReviewScope();
+            const mark = loadScopeReviews(scope)[card.id];
             const stats = card.review_stats;
-            if (mark?.practice_dest && mark.practice_dest !== currentDestination()) return stats?.practice_level;
+            if (mark?.practice_dest && mark.practice_dest !== scope) return stats?.practice_level;
             return mark?.practice_at && (!stats?.practice_at || Date.parse(mark.practice_at) >= Date.parse(stats.practice_at))
               ? mark.practice_level : stats?.practice_level;
           },
           onRate: (card, level) => {
-            const record = { r: 0, s: 0, ...reviewLocal[card.id],
+            const scope = activeReviewScope();
+            const existing = loadScopeReviews(scope)[card.id];
+            const record = { r: 0, s: 0, ...existing,
               practice_level: level === "clear" ? null : level,
-              practice_dest: currentDestination(), practice_at: new Date().toISOString() };
-            const next = { ...reviewLocal, [card.id]: record };
-            saveJson(K_REVIEW, next);
-            reviewLocal = next;
+              practice_dest: scope, practice_at: new Date().toISOString() };
+            if (!writeScopeReviewPatch(scope, { [card.id]: record })) throw new Error(STORAGE_ERR);
           },
         });
         initialCardId = null;
         return;
       }
+
       const list = filteredCards();
       if (!list.length) {
         const empty = document.createElement("div");
-        empty.className = "empty-card";
-        empty.innerHTML = '<p class="summary">当前筛选条件下没有卡片，切回「全部卡包」或「全部尺度」试试。</p>';
+        empty.className = "empty-card enter-fade";
+        const msg = document.createElement("p");
+        msg.className = "summary";
+        msg.textContent = "当前筛选条件下没有卡片，一键即可回到全部卡包。";
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "act primary";
+        resetBtn.textContent = "恢复全部";
+        resetBtn.onclick = () => {
+          clearUndoState();
+          mode = "browse";
+          deck = "all";
+          lens = "all";
+          scale = "all";
+          deepDiveId = null;
+          idx = 0;
+          crossIdx = 0;
+          backsideOpen = false;
+          drawerOpen = false;
+          cardEnterDir = "fade";
+          renderAll();
+        };
+        empty.append(msg, resetBtn);
         stage.appendChild(empty);
         return;
       }
 
       const card = list[idx % list.length];
-      const activeTab = card.cross_tabs && card.cross_tabs.length ? card.cross_tabs[crossIdx % card.cross_tabs.length] : null;
+      const currentActiveTab = () => (card.cross_tabs && card.cross_tabs.length ? card.cross_tabs[crossIdx % card.cross_tabs.length] : null);
       const el = document.createElement("article");
-      el.className = "card";
+      el.className = "card" + (enterDir !== "none" ? (" enter-" + enterDir) : "");
+      if (enterDir !== "none") {
+        el.addEventListener("animationend", () => {
+          el.classList.remove("enter-next", "enter-prev", "enter-fade");
+        }, { once: true });
+      }
 
-      // Touch swipe physics
-      el.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button, a, input, textarea")) return;
-        dragX0 = e.clientX;
-        dragDx = 0;
-        el.classList.add("dragging");
-      });
-      el.addEventListener("pointermove", (e) => {
-        if (dragX0 === null) return;
-        dragDx = e.clientX - dragX0;
-        el.style.transform = "translateX(" + dragDx + "px) rotate(" + (dragDx * 0.03) + "deg)";
-        let st = el.querySelector(".stamp");
-        if (Math.abs(dragDx) > 42) {
-          if (!st) { st = document.createElement("div"); el.appendChild(st); }
-          st.className = "stamp " + (dragDx > 0 ? "ok" : "skip");
-          st.textContent = dragDx > 0 ? "站得住 →" : "← 稍后再看";
-        } else if (st) {
-          st.remove();
-        }
-      });
-      const endDrag = () => {
-        if (dragX0 === null) return;
-        const delta = dragDx;
-        dragX0 = null; dragDx = 0;
+      const stampEl = document.createElement("div");
+      stampEl.className = "stamp";
+      stampEl.setAttribute("aria-hidden", "true");
+      el.appendChild(stampEl);
+
+      // Direct-manipulation 1:1 touch swipe with axis lock + proportional stamp opacity
+      // Strictly separates pointerup (commit) from pointercancel/lostpointercapture (abort & spring back)
+      let dragPointerId = null;
+      let dragX0 = null;
+      let dragY0 = null;
+      let dragDx = 0;
+      let dragLocked = null;
+
+      const resetDragVisuals = () => {
         el.classList.remove("dragging");
         el.style.transform = "";
-        const st = el.querySelector(".stamp");
-        if (st) st.remove();
-        if (delta > 88) advance("stand", 1);
-        else if (delta < -88) advance("skip", 1);
+        stampEl.style.opacity = "0";
+        stampEl.style.transform = "scale(0.88)";
       };
-      el.addEventListener("pointerup", endDrag);
-      el.addEventListener("pointercancel", endDrag);
+
+      const cancelDrag = (e) => {
+        if (dragPointerId === null || (e && e.pointerId !== undefined && e.pointerId !== dragPointerId)) return;
+        const pid = dragPointerId;
+        dragPointerId = null;
+        dragX0 = null;
+        dragY0 = null;
+        dragDx = 0;
+        dragLocked = null;
+        try { if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid); } catch {}
+        resetDragVisuals();
+      };
+      activeCancelDrag = cancelDrag;
+
+      el.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (e.target.closest("button, a, input, textarea, summary, details, .backside-panel, .quote-text")) return;
+        if (dragPointerId !== null) return;
+        dragPointerId = e.pointerId;
+        dragX0 = e.clientX;
+        dragY0 = e.clientY;
+        dragDx = 0;
+        dragLocked = null;
+        if (e.pointerType === "mouse") {
+          try { el.setPointerCapture(e.pointerId); } catch {}
+        }
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (dragPointerId !== e.pointerId || dragX0 === null) return;
+        if (e.pointerType === "mouse" && e.buttons === 0) {
+          cancelDrag(e);
+          return;
+        }
+        const dx = e.clientX - dragX0;
+        const dy = e.clientY - dragY0;
+        if (dragLocked === null) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+            dragLocked = "y";
+            return;
+          }
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            dragLocked = "x";
+            el.classList.remove("enter-next", "enter-prev", "enter-fade");
+            el.classList.add("dragging");
+            try { if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId); } catch {}
+          } else {
+            return;
+          }
+        }
+        if (dragLocked !== "x") return;
+        dragDx = dx;
+        if (!prefersReducedMotion()) {
+          el.style.transform = "translate3d(" + dragDx.toFixed(1) + "px, 0, 0) rotate(" + (dragDx * 0.028).toFixed(2) + "deg)";
+        }
+        const ratio = Math.min(1, Math.abs(dragDx) / 92);
+        if (Math.abs(dragDx) > 12) {
+          stampEl.className = "stamp " + (dragDx > 0 ? "ok" : "skip");
+          stampEl.textContent = dragDx > 0 ? "站得住 →" : "← 稍后再看";
+          stampEl.style.opacity = ratio.toFixed(3);
+          stampEl.style.transform = "scale(" + (0.88 + ratio * 0.12).toFixed(3) + ")";
+        } else {
+          stampEl.style.opacity = "0";
+          stampEl.style.transform = "scale(0.88)";
+        }
+      });
+      const finishDrag = (e) => {
+        if (dragPointerId !== e.pointerId || dragX0 === null) return;
+        const delta = dragLocked === "x" ? dragDx : 0;
+        const pid = dragPointerId;
+        dragPointerId = null;
+        dragX0 = null;
+        dragY0 = null;
+        dragDx = 0;
+        dragLocked = null;
+        try { if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid); } catch {}
+        el.classList.remove("dragging");
+        if (delta > 88) {
+          advance("stand", 1);
+          return;
+        }
+        if (delta < -88) {
+          advance("skip", 1);
+          return;
+        }
+        resetDragVisuals();
+      };
+      el.addEventListener("pointerup", finishDrag);
+      el.addEventListener("pointercancel", cancelDrag);
+      el.addEventListener("lostpointercapture", cancelDrag);
 
       const kickerTone = card.deck === "inference" ? "violet"
         : (card.deck === "evidence" || card.deck === "defense" || (card.literature_meta && card.literature_meta.is_danger)) ? "danger"
@@ -766,11 +1852,15 @@
 
       const top = document.createElement("div");
       top.className = "card-top";
-      top.innerHTML = '<span class="kicker ' + kickerTone + '">' + escapeHtml(card.kicker) + "</span>";
+      const kickerEl = document.createElement("span");
+      kickerEl.className = "kicker " + kickerTone;
+      kickerEl.textContent = card.kicker;
+      top.appendChild(kickerEl);
       const rightMeta = document.createElement("div");
       rightMeta.className = "counter";
       if (card.cross_tabs && card.cross_tabs.length > 1) {
         const synBtn = document.createElement("button");
+        synBtn.type = "button";
         synBtn.className = "pill-btn";
         synBtn.textContent = "合起来看";
         synBtn.onclick = () => openSynthesis(card);
@@ -782,31 +1872,87 @@
       top.appendChild(rightMeta);
       el.appendChild(top);
 
+      const crossTabButtons = [];
       if (card.cross_tabs && card.cross_tabs.length) {
         const tabs = document.createElement("div");
         tabs.className = "cross-tabs";
         card.cross_tabs.forEach((t, i) => {
           const tb = document.createElement("button");
-          tb.className = "cross-tab" + (i === (crossIdx % card.cross_tabs.length) ? " active" : "");
+          tb.type = "button";
+          const isActive = i === (crossIdx % card.cross_tabs.length);
+          tb.className = "cross-tab" + (isActive ? " active" : "");
+          tb.setAttribute("aria-pressed", String(isActive));
           tb.textContent = t.label;
-          tb.onclick = () => { crossIdx = i; renderStage(); };
+          tb.onclick = () => {
+            crossIdx = i;
+            syncCrossTabView();
+          };
+          crossTabButtons.push(tb);
           tabs.appendChild(tb);
         });
         el.appendChild(tabs);
       }
 
+      const backside = resolveCardBackside(card);
+      const picKeys = resolveCardPictureKeys(card);
+      let artCtxEl = null;
+      let blindBtnEl = null;
+      const artPlateRefs = [];
+      let workCtxEl = null;
+      if (picKeys.length) {
+        const gallery = document.createElement("div");
+        gallery.className = "art-gallery";
+        const bar = document.createElement("div");
+        bar.className = "art-bar";
+        artCtxEl = document.createElement("span");
+        artCtxEl.className = "art-ctx";
+        blindBtnEl = document.createElement("button");
+        blindBtnEl.type = "button";
+        blindBtnEl.className = "blind-btn" + (blindTest ? " active" : "");
+        blindBtnEl.setAttribute("aria-pressed", String(blindTest));
+        blindBtnEl.textContent = "隐去作品名盲测";
+        blindBtnEl.onclick = () => {
+          blindTest = !blindTest;
+          blindBtnEl.classList.toggle("active", blindTest);
+          blindBtnEl.setAttribute("aria-pressed", String(blindTest));
+          syncBlindMask();
+        };
+        bar.append(artCtxEl, blindBtnEl);
+        gallery.appendChild(bar);
+
+        const grid = document.createElement("div");
+        grid.className = "art-grid " + (picKeys.length === 1 ? "single" : (picKeys.length === 2 ? "pair" : "hero-three"));
+        picKeys.forEach((picKey, pIdx) => {
+          const pic = deckData.reread.practice.pictures[picKey];
+          if (!pic) return;
+          const fig = document.createElement("figure");
+          fig.className = "art-fig" + (picKeys.length >= 3 && pIdx === 0 ? " hero" : "");
+          const zBtn = document.createElement("button");
+          zBtn.type = "button";
+          zBtn.className = "art-zoom";
+          zBtn.onclick = () => openPhotoSheet(picKey);
+          const img = document.createElement("img");
+          img.className = "art-img";
+          img.src = "data:image/jpeg;base64," + pic.jpeg;
+          zBtn.appendChild(img);
+          const cap = document.createElement("figcaption");
+          cap.className = "art-cap";
+          fig.append(zBtn, cap);
+          grid.appendChild(fig);
+          artPlateRefs.push({ pic, pIdx, zBtn, img, cap });
+        });
+        gallery.appendChild(grid);
+        el.appendChild(gallery);
+      } else if (backside && backside.work_context) {
+        workCtxEl = document.createElement("div");
+        workCtxEl.className = "work-ctx";
+        workCtxEl.textContent = backside.work_context;
+        el.appendChild(workCtxEl);
+      }
+
       const h = document.createElement("h1");
       h.className = "title";
-      h.textContent = activeTab ? activeTab.prompt : card.title;
       el.appendChild(h);
-
-      if (card.practice && hasPractice(deckData.reread)) {
-        const start = document.createElement("button");
-        start.className = "act primary";
-        start.textContent = "进入这道练习 · 看图与追问";
-        start.onclick = () => setPractice(true, card.id);
-        el.append(start);
-      }
 
       if (card.literature_meta) {
         const lm = card.literature_meta;
@@ -828,77 +1974,349 @@
         }
       }
 
+      let bridgeHintEl = null;
+      let bridgeLine1El = null;
+      let bridgeLine2El = null;
       if (card.bridge) {
         const br = document.createElement("div");
         br.className = "bridge";
-        br.innerHTML =
-          '<div class="bridge-line">' + escapeHtml(card.bridge.premise_a) + "</div>" +
-          '<div class="bridge-line">' + escapeHtml(card.bridge.premise_b) + "</div>" +
-          '<div class="bridge-line final">' + escapeHtml(card.bridge.conclusion_c) + "</div>";
+        bridgeLine1El = document.createElement("div");
+        bridgeLine1El.className = "bridge-line";
+        bridgeLine1El.textContent = card.bridge.premise_a;
+        bridgeLine2El = document.createElement("div");
+        bridgeLine2El.className = "bridge-line";
+        bridgeLine2El.textContent = card.bridge.premise_b;
+        bridgeHintEl = document.createElement("div");
+        bridgeHintEl.className = "bridge-hint";
+        bridgeHintEl.textContent = "停顿 10 秒先自己收束结论，再翻看背面核对";
+        bridgeHintEl.hidden = backsideOpen;
+        br.append(bridgeLine1El, bridgeLine2El, bridgeHintEl);
         el.appendChild(br);
       }
 
       if (card.deck === "wording" && card.quote_snapshot) {
         const q = document.createElement("div");
         q.className = "quote-text";
-        q.style.marginTop = "0";
         const safe = escapeHtml(card.quote_snapshot);
         const w = escapeHtml(card.target_word || "");
         q.innerHTML = w ? safe.split(w).join('<mark class="hl">' + w + "</mark>") : safe;
         el.appendChild(q);
       }
 
+      let oralBoxEl = null;
       if (card.oral_echo && card.oral_echo.text) {
-        const ob = document.createElement("div");
-        ob.className = "oral-box";
-        ob.innerHTML =
-          '<span class="oral-label">口述整合稿呼应 · 第 ' + card.oral_echo.line + " 行</span>" +
+        oralBoxEl = document.createElement("div");
+        oralBoxEl.className = "oral-box";
+        oralBoxEl.innerHTML =
+          '<span class="oral-label">口述整合稿呼应 · 第 ' + escapeHtml(card.oral_echo.line) + " 行</span>" +
           '<p class="oral-text">' + escapeHtml(card.oral_echo.text) + "</p>";
-        el.appendChild(ob);
+        el.appendChild(oralBoxEl);
       }
 
       const sum = document.createElement("p");
       sum.className = "summary";
-      sum.textContent = card.summary;
       el.appendChild(sum);
+
+      let locatorEl = null;
+      let quoteTextEl = null;
+      let bibEl = null;
+
+      function syncDrawerContent() {
+        const masked = picKeys.length > 0 && blindTest && !backsideOpen;
+        const tab = currentActiveTab();
+        if (locatorEl) {
+          const line = tab ? (tab.line ?? null) : card.source_line;
+          const file = (tab && tab.source_file) || card.source_file;
+          locatorEl.textContent = "对照原稿与材料（" + file + (line ? " · 第 " + line + " 行" : " · 位置待核对") + "）";
+        }
+        if (quoteTextEl) {
+          const rawQuote = tab ? (tab.quote || "") : (card.quote_snapshot || "");
+          quoteTextEl.textContent = masked ? maskBlindTitles(rawQuote) : rawQuote;
+        }
+        if (bibEl && card.bibliography) {
+          bibEl.textContent = "完整题录：" + (masked ? maskBlindTitles(card.bibliography) : card.bibliography);
+        }
+      }
+
+      function syncBlindMask() {
+        const masked = picKeys.length > 0 && blindTest && !backsideOpen;
+        const tab = currentActiveTab();
+        const rawTitle = tab ? tab.prompt : card.title;
+        kickerEl.textContent = masked
+          ? (card.deck === "cross_chapter" ? "盲测个案" : maskBlindTitles(card.kicker))
+          : card.kicker;
+        if (artCtxEl) {
+          artCtxEl.textContent = masked
+            ? "盲测模式 · 先观察画面细节再翻看背面"
+            : ((backside && backside.work_context) || "相关作品图版");
+        }
+        artPlateRefs.forEach(({ pic, pIdx, zBtn, img, cap }) => {
+          zBtn.setAttribute("aria-label", masked ? "放大查看盲测图版" : ("放大查看 " + (pic.caption || "")));
+          img.alt = masked ? "盲测作品图版" : (pic.alt || pic.caption || "");
+          cap.textContent = masked ? ("盲测图版 " + (pIdx + 1)) : (pic.caption || "");
+        });
+        if (workCtxEl) workCtxEl.hidden = masked;
+        h.textContent = masked ? maskBlindTitles(rawTitle) : rawTitle;
+        if (bridgeLine1El && card.bridge) bridgeLine1El.textContent = masked ? maskBlindTitles(card.bridge.premise_a) : card.bridge.premise_a;
+        if (bridgeLine2El && card.bridge) bridgeLine2El.textContent = masked ? maskBlindTitles(card.bridge.premise_b) : card.bridge.premise_b;
+        if (oralBoxEl) oralBoxEl.hidden = masked;
+        if (masked) {
+          const maskedSummary = maskBlindTitles(card.summary || "");
+          const hidesSubtitle = card.deck === "cross_chapter" || card.deck === "defense";
+          sum.textContent = hidesSubtitle ? "盲测中：已隐去作品名与答案提示，翻看背面后揭晓。" : maskedSummary;
+        } else {
+          sum.textContent = card.summary || "";
+        }
+        syncDrawerContent();
+      }
+
+      function syncCrossTabView() {
+        const activeIdx = card.cross_tabs && card.cross_tabs.length ? (crossIdx % card.cross_tabs.length) : 0;
+        crossTabButtons.forEach((tb, i) => {
+          const active = i === activeIdx;
+          tb.classList.toggle("active", active);
+          tb.setAttribute("aria-pressed", String(active));
+        });
+        syncBlindMask();
+      }
+
+      if (backside) {
+        const flipGroup = document.createElement("div");
+        flipGroup.className = "flip-group";
+
+        const flipRow = document.createElement("div");
+        flipRow.className = "flip-row";
+        const flipBtn = document.createElement("button");
+        flipBtn.type = "button";
+        flipBtn.className = "flip-btn" + (backsideOpen ? " open" : "");
+        flipBtn.setAttribute("aria-expanded", String(backsideOpen));
+        const flipLabel = document.createElement("span");
+        flipLabel.textContent = backsideOpen ? "收起背面 · 回到正面问题" : "翻看背面 · 答辩思路";
+        const flipHint = document.createElement("span");
+        flipHint.className = "flip-hint";
+        flipHint.innerHTML = '<span class="flip-hint-txt">' + (backsideOpen ? "收起" : "翻转") + "</span>" + CHEV_SVG;
+        flipBtn.append(flipLabel, flipHint);
+        flipRow.appendChild(flipBtn);
+
+        if (card.practice && hasPractice(deckData.reread)) {
+          const start = document.createElement("button");
+          start.type = "button";
+          start.className = "act";
+          start.textContent = "进入这道练习 · 看图与追问 ↗";
+          start.onclick = () => setPractice(true, card.id);
+          flipRow.appendChild(start);
+        }
+        flipGroup.appendChild(flipRow);
+
+        const bsWrap = document.createElement("div");
+        bsWrap.className = "collapse-wrap" + (backsideOpen ? " open" : "");
+        bsWrap.setAttribute("aria-hidden", String(!backsideOpen));
+        const bsInner = document.createElement("div");
+        bsInner.className = "collapse-inner";
+        bsInner.inert = !backsideOpen;
+        const bsSlot = document.createElement("div");
+        bsSlot.className = "collapse-slot";
+
+        const panel = document.createElement("section");
+        panel.className = "backside-panel";
+        panel.setAttribute("aria-label", "卡片背面答辩思路");
+
+        const bsHead = document.createElement("div");
+        bsHead.className = "bs-head";
+        const bsBadge = document.createElement("span");
+        bsBadge.className = "bs-badge";
+        bsBadge.textContent = backside.role_badge || card.kicker;
+        bsHead.appendChild(bsBadge);
+        if (backside.work_context) {
+          const bsRef = document.createElement("span");
+          bsRef.className = "bs-ref";
+          bsRef.textContent = backside.work_context;
+          bsHead.appendChild(bsRef);
+        }
+        panel.appendChild(bsHead);
+
+        if (card.bridge && card.bridge.conclusion_c) {
+          const bRev = document.createElement("div");
+          bRev.className = "bs-bridge";
+          bRev.innerHTML =
+            '<span class="bs-sec-head">推演收束与跳步核查</span>' +
+            '<p class="bs-fq">' + escapeHtml(card.bridge.conclusion_c) + "</p>";
+          panel.appendChild(bRev);
+        }
+
+        if (backside.verdict_30s) {
+          const s1 = document.createElement("div");
+          s1.className = "bs-sec";
+          s1.innerHTML =
+            '<span class="bs-sec-head">01 · 30 秒破题口吻</span>' +
+            '<p class="bs-verdict">' + escapeHtml(backside.verdict_30s) + "</p>";
+          panel.appendChild(s1);
+        }
+
+        if (backside.argument_steps && backside.argument_steps.length) {
+          const s2 = document.createElement("div");
+          s2.className = "bs-sec";
+          const head2 = document.createElement("span");
+          head2.className = "bs-sec-head";
+          head2.textContent = "02 · 展开论证三步";
+          const ol = document.createElement("ol");
+          ol.className = "bs-steps";
+          backside.argument_steps.forEach((step, sIdx) => {
+            const li = document.createElement("li");
+            li.className = "bs-step";
+            li.innerHTML = '<span class="bs-step-num">' + (sIdx + 1) + "</span><span>" + escapeHtml(step) + "</span>";
+            ol.appendChild(li);
+          });
+          s2.append(head2, ol);
+          panel.appendChild(s2);
+        }
+
+        if (backside.redline_guard) {
+          const s3 = document.createElement("div");
+          s3.className = "bs-redline";
+          s3.innerHTML =
+            '<span class="bs-redline-head">03 · 退守边界与红线</span>' +
+            '<p class="bs-redline-body">' + escapeHtml(backside.redline_guard) + "</p>";
+          panel.appendChild(s3);
+        }
+
+        if (backside.follow_up_q || backside.follow_up_reply) {
+          const s4 = document.createElement("div");
+          s4.className = "bs-sec";
+          const head4 = document.createElement("span");
+          head4.className = "bs-sec-head";
+          head4.textContent = "04 · 评委第二刀与反手接招";
+          const fBox = document.createElement("div");
+          fBox.className = "bs-follow";
+          if (backside.follow_up_q) {
+            const fq = document.createElement("p");
+            fq.className = "bs-fq";
+            fq.textContent = "追问：" + backside.follow_up_q;
+            fBox.appendChild(fq);
+          }
+          if (backside.follow_up_reply) {
+            const fa = document.createElement("p");
+            fa.className = "bs-fa";
+            fa.textContent = "接招：" + backside.follow_up_reply;
+            fBox.appendChild(fa);
+          }
+          s4.append(head4, fBox);
+          panel.appendChild(s4);
+        }
+
+        if (backside.rewrite_options && backside.rewrite_options.length) {
+          const s5 = document.createElement("div");
+          s5.className = "bs-sec";
+          const head5 = document.createElement("span");
+          head5.className = "bs-sec-head";
+          head5.textContent = "克制版改写对照";
+          const rw = document.createElement("div");
+          rw.className = "bs-rewrites";
+          backside.rewrite_options.forEach((opt) => {
+            const pill = document.createElement("div");
+            pill.className = "bs-rewrite-pill";
+            pill.textContent = opt;
+            rw.appendChild(pill);
+          });
+          s5.append(head5, rw);
+          panel.appendChild(s5);
+        }
+
+        bsSlot.appendChild(panel);
+        bsInner.appendChild(bsSlot);
+        bsWrap.appendChild(bsInner);
+        flipGroup.appendChild(bsWrap);
+        el.appendChild(flipGroup);
+
+        flipBtn.onclick = () => {
+          backsideOpen = !backsideOpen;
+          flipBtn.classList.toggle("open", backsideOpen);
+          flipBtn.setAttribute("aria-expanded", String(backsideOpen));
+          flipLabel.textContent = backsideOpen ? "收起背面 · 回到正面问题" : "翻看背面 · 答辩思路";
+          const hintTxt = flipHint.querySelector(".flip-hint-txt");
+          if (hintTxt) hintTxt.textContent = backsideOpen ? "收起" : "翻转";
+          bsWrap.classList.toggle("open", backsideOpen);
+          bsWrap.setAttribute("aria-hidden", String(!backsideOpen));
+          bsInner.inert = !backsideOpen;
+          if (bridgeHintEl) bridgeHintEl.hidden = backsideOpen;
+          syncBlindMask();
+        };
+      } else if (card.practice && hasPractice(deckData.reread)) {
+        const start = document.createElement("button");
+        start.type = "button";
+        start.className = "act primary";
+        start.textContent = "进入这道练习 · 看图与追问";
+        start.onclick = () => setPractice(true, card.id);
+        el.append(start);
+      }
 
       const drawer = document.createElement("div");
       drawer.className = "quote-drawer";
       const dBtn = document.createElement("button");
-      dBtn.className = "drawer-btn";
-      const locator = document.createElement("span");
-      const line = activeTab?.line || card.source_line;
-      locator.textContent = "对照原稿与材料（" + card.source_file + (line ? " · 第 " + line + " 行" : " · 位置待核对") + "）";
+      dBtn.type = "button";
+      dBtn.className = "drawer-btn" + (drawerOpen ? " open" : "");
+      dBtn.setAttribute("aria-expanded", String(drawerOpen));
+      locatorEl = document.createElement("span");
       const toggle = document.createElement("span");
-      toggle.textContent = drawerOpen ? "收起" : "展开";
-      dBtn.append(locator, toggle);
-      dBtn.onclick = () => { drawerOpen = !drawerOpen; renderStage(); };
+      toggle.className = "drawer-toggle";
+      toggle.innerHTML = '<span class="drawer-toggle-txt">' + (drawerOpen ? "收起" : "展开") + "</span>" + CHEV_SVG;
+      dBtn.append(locatorEl, toggle);
       drawer.appendChild(dBtn);
-      if (drawerOpen) {
-        const qt = document.createElement("p");
-        qt.className = "quote-text";
-        qt.textContent = (activeTab && activeTab.quote) || card.quote_snapshot || "";
-        drawer.appendChild(qt);
-        if (card.impact_radar && card.impact_radar.total_paragraph_hits > 0) {
-          const rInfo = document.createElement("div");
-          rInfo.style.cssText = "margin-top:8px;font-size:12px;color:var(--accent);line-height:1.6";
-          rInfo.textContent = "反向影响雷达：牵动正文 " + card.impact_radar.total_paragraph_hits + " 处段落"
-            + (card.impact_radar.cross_chapter_hits > 0 ? "（含跨章 " + card.impact_radar.cross_chapter_hits + " 处）" : "")
-            + (card.impact_radar.affected_chapters && card.impact_radar.affected_chapters.length ? " · 涉及 " + card.impact_radar.affected_chapters.join("、") : "");
-          drawer.appendChild(rInfo);
-        }
+
+      const dWrap = document.createElement("div");
+      dWrap.className = "collapse-wrap" + (drawerOpen ? " open" : "");
+      dWrap.setAttribute("aria-hidden", String(!drawerOpen));
+      const dInner = document.createElement("div");
+      dInner.className = "collapse-inner";
+      dInner.inert = !drawerOpen;
+      const dSlot = document.createElement("div");
+      dSlot.className = "drawer-slot";
+
+      quoteTextEl = document.createElement("p");
+      quoteTextEl.className = "quote-text";
+      dSlot.appendChild(quoteTextEl);
+      if (card.bibliography) {
+        bibEl = document.createElement("div");
+        bibEl.className = "bib-box";
+        bibEl.textContent = "完整题录：" + card.bibliography;
+        dSlot.appendChild(bibEl);
       }
+      if (card.impact_radar && card.impact_radar.total_paragraph_hits > 0) {
+        const rInfo = document.createElement("div");
+        rInfo.style.cssText = "margin-top:8px;font-size:12px;color:var(--accent);line-height:1.6";
+        rInfo.textContent = "反向影响雷达：牵动正文 " + card.impact_radar.total_paragraph_hits + " 处段落"
+          + (card.impact_radar.cross_chapter_hits > 0 ? "（含跨章 " + card.impact_radar.cross_chapter_hits + " 处）" : "")
+          + (card.impact_radar.affected_chapters && card.impact_radar.affected_chapters.length ? " · 涉及 " + card.impact_radar.affected_chapters.join("、") : "");
+        dSlot.appendChild(rInfo);
+      }
+      dInner.appendChild(dSlot);
+      dWrap.appendChild(dInner);
+      drawer.appendChild(dWrap);
       el.appendChild(drawer);
+
+      syncCrossTabView();
+
+      dBtn.onclick = () => {
+        drawerOpen = !drawerOpen;
+        dBtn.classList.toggle("open", drawerOpen);
+        dBtn.setAttribute("aria-expanded", String(drawerOpen));
+        const txt = toggle.querySelector(".drawer-toggle-txt");
+        if (txt) txt.textContent = drawerOpen ? "收起" : "展开";
+        dWrap.classList.toggle("open", drawerOpen);
+        dWrap.setAttribute("aria-hidden", String(!drawerOpen));
+        dInner.inert = !drawerOpen;
+      };
 
       const acts = document.createElement("div");
       acts.className = "card-actions";
       [
         { label: "稍后再看", cls: "act", fn: () => advance("skip", 1) },
-        { label: "记一句 · 口述", cls: "act primary", fn: () => openCaptureSheet(card, "card_response") },
-        { label: "这里存疑", cls: "act danger", fn: () => openCaptureSheet(card, "card_response") },
+        { label: "记一句 · 口述", cls: "act primary", fn: () => openCaptureSheet(captureTargetForCard(card, currentActiveTab()), "card_response", { intent: "note" }) },
+        { label: "这里存疑", cls: "act danger", fn: () => openCaptureSheet(captureTargetForCard(card, currentActiveTab()), "card_response", { presetHint: "question_evidence", intent: "doubt" }) },
         { label: "站得住 →", cls: "act", fn: () => advance("stand", 1) },
       ].forEach((a) => {
         const b = document.createElement("button");
+        b.type = "button";
         b.className = a.cls;
         b.textContent = a.label;
         b.onclick = a.fn;
@@ -909,32 +2327,72 @@
       stage.appendChild(el);
     }
 
-    function openCaptureSheet(card, capMode) {
-      activeCapTarget = card;
+    function openCaptureSheet(card, capMode, opts = {}) {
+      // Freeze origin strictly from in-memory deckData._origin (NOT by re-reading K_CFG,
+      // which another browser tab may have already switched to a different repository).
+      const deckOrigin = deckData?._origin && typeof deckData._origin.destination === "string" && deckData._origin.destination
+        ? {
+            destination: deckData._origin.destination,
+            repo: deckData._origin.repo ?? null,
+            branch: deckData._origin.branch ?? null,
+          }
+        : null;
+      const frozenOrigin = deckOrigin
+        ? { ...deckOrigin, deckGeneratedAt: deckData?.generated_at || null }
+        : { destination: null, repo: null, branch: null, deckGeneratedAt: deckData?.generated_at || null };
+      activeCapOrigin = frozenOrigin;
+      activeCapTarget = card ? { ...card, _frozenOrigin: frozenOrigin } : null;
       activeCapMode = capMode;
-      selectedHint = null;
-      document.getElementById("captureTitle").textContent = card ? "针对此题记一句" : "随时开口 · 自由口述";
+      activeCapIntent = opts.intent || "note";
+      selectedHint = opts.presetHint || null;
+      resetDiscardGuard();
+      resetCaptureInlineWarn();
+
+      const isDoubt = activeCapIntent === "doubt";
+      document.getElementById("captureTitle").textContent = isDoubt
+        ? "标记此处存疑"
+        : (card ? "针对此题记一句" : "随时开口 · 自由口述");
       document.getElementById("saveCaptureBtn").textContent = isLocalhost() ? "保存到本机收件箱" : "保存并自动同步到 GitHub";
       const ctx = document.getElementById("captureContext");
       if (card) {
         ctx.style.display = "block";
-        ctx.textContent = card.kicker + "：" + card.title;
+        const masked = !practicing && isBlindMaskedForCard(card);
+        const displayKicker = masked
+          ? (card.deck === "cross_chapter" ? "盲测个案" : maskBlindTitles(card.kicker))
+          : card.kicker;
+        const displayTitle = masked ? maskBlindTitles(card.title) : card.title;
+        ctx.textContent = (card._tabLabel ? "[" + card._tabLabel + "] " : "") + displayKicker + "：" + displayTitle;
       } else {
         ctx.style.display = "none";
       }
       const box = document.getElementById("captureInput");
       box.value = "";
+      box.placeholder = isDoubt
+        ? "记下存疑点：哪里论据不足、史实待核或需要收紧边界？"
+        : "点这里，用输入法的语音键说出想法或需要核对的地方。";
       renderHintChips();
-      document.getElementById("captureSheet").classList.add("open");
-      box.focus();
+      openSheet("captureSheet", box);
     }
 
     function renderHintChips() {
       const wrap = document.getElementById("hintChips");
-      wrap.innerHTML = "";
+      const existing = Array.from(wrap.children);
+      if (existing.length === HINTS.length && existing.every((b, i) => b.dataset.hintId === HINTS[i].id)) {
+        HINTS.forEach((h, i) => {
+          const b = existing[i];
+          const active = selectedHint === h.id;
+          b.className = "chip" + (active ? " active" : "");
+          b.setAttribute("aria-pressed", String(active));
+        });
+        return;
+      }
+      wrap.replaceChildren();
       HINTS.forEach((h) => {
         const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.hintId = h.id;
         b.className = "chip" + (selectedHint === h.id ? " active" : "");
+        b.setAttribute("aria-pressed", String(selectedHint === h.id));
         b.textContent = h.label;
         b.onclick = () => { selectedHint = selectedHint === h.id ? null : h.id; renderHintChips(); };
         wrap.appendChild(b);
@@ -946,7 +2404,7 @@
     }
 
     function currentDestination() {
-      return isLocalhost() ? "localhost" : destination(loadJson(K_CFG, null));
+      return isLocalhost() ? "local" : destination(loadJson(K_CFG, null));
     }
 
     async function syncPractice() {
@@ -959,9 +2417,14 @@
         return;
       }
       const dest = destination(cfg);
+      if (deckOriginDestination() !== dest) {
+        status.textContent = "当前缓存卡包并非来自该仓库，请先重新拉取卡包后再同步自评。";
+        return;
+      }
+      const localMap = loadScopeReviews(dest);
       const chosen = {};
       for (const card of deckData.reread.cards) {
-        const mark = reviewLocal[card.id];
+        const mark = localMap[card.id];
         if (card.practice && mark?.practice_at && mark.practice_dest === dest &&
           !(Date.parse(card.review_stats?.practice_at) > Date.parse(mark.practice_at))) chosen[card.id] = mark;
       }
@@ -970,20 +2433,20 @@
       status.textContent = "正在核对两端的自评时间……";
       try {
         const { cards, changed } = await syncAssessments(cfg, chosen);
-        if (currentDestination() !== dest) return;
-        const next = { ...reviewLocal };
+        if (currentDestination() !== dest || deckOriginDestination() !== dest) return;
+        const freshMap = loadScopeReviews(dest);
+        const importedUpdates = {};
         let imported = 0;
         for (const card of deckData.reread.cards) {
           const received = cards[card.id];
           if (!card.practice || !received || Date.parse(card.review_stats?.practice_at) >= Date.parse(received.practice_at)) continue;
-          const current = next[card.id];
+          const current = freshMap[card.id];
           if (current?.practice_dest === dest && Date.parse(current.practice_at) >= Date.parse(received.practice_at)) continue;
-          next[card.id] = { r: 0, s: 0, ...current, ...received, practice_dest: dest };
+          importedUpdates[card.id] = { r: 0, s: 0, ...current, ...received, practice_dest: dest };
           imported++;
         }
         if (imported) {
-          saveJson(K_REVIEW, next);
-          reviewLocal = next;
+          if (!writeScopeReviewPatch(dest, importedUpdates)) throw new Error(STORAGE_ERR);
           renderAll();
         }
         status.textContent = "已同步自评。本轮上传 " + changed + " 题，收到 " + imported + " 题。回桌面点「拉取手机记录」即可接着练。";
@@ -993,7 +2456,10 @@
     }
 
     async function uploadCapture(item) {
+      const liveDest = currentDestination();
+      if (!item?.destination || !liveDest || item.destination !== liveDest) return false;
       if (isLocalhost()) {
+        if (item.destination !== "local") return false;
         const res = await fetch("/api/local-research/thesis-reread/captures", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -1002,33 +2468,72 @@
         return res.ok;
       }
       const cfg = loadJson(K_CFG, null);
-      if (!cfg?.token || !cfg.repo || (item.destination && item.destination !== destination(cfg))) return false;
+      if (!cfg?.token || !cfg.repo || item.destination !== destination(cfg)) return false;
       await verifyPrivate(cfg);
       return pushCapture(item, cfg);
     }
 
     const flush = makeQueueFlusher({ read: getQueue, write: setQueue, upload: uploadCapture });
 
+    function reportSyncFeedback(msg) {
+      const syncOpen = document.getElementById("syncSheet").classList.contains("open");
+      const logOpen = document.getElementById("logSheet").classList.contains("open");
+      if (syncOpen) {
+        document.getElementById("syncStatusText").textContent = msg;
+      } else if (logOpen) {
+        const el = document.getElementById("logStatusText");
+        el.textContent = msg;
+        el.hidden = false;
+      } else {
+        showToast(msg);
+      }
+    }
+
     async function flushPendingQueue(silent) {
-      const pending = getQueue().filter((item) => !item.synced).length;
-      if (!pending) {
-        if (!silent) showToast("没有待同步的口述");
+      const unsynced = getQueue().filter((item) => !item.synced);
+      if (!unsynced.length) {
+        if (!silent) reportSyncFeedback("没有待同步的口述");
         return;
       }
-      if (!isLocalhost() && !loadJson(K_CFG, null)?.token) {
-        if (!silent) showToast("已存本机，请连接私有仓库后同步");
+      const liveDest = currentDestination();
+      if (!liveDest || (!isLocalhost() && !loadJson(K_CFG, null)?.token)) {
+        if (!silent) reportSyncFeedback("已存本机，请连接私有仓库后同步");
+        return;
+      }
+      const matchingCount = unsynced.filter((item) => item.destination && item.destination === liveDest).length;
+      if (!matchingCount) {
+        if (!silent) reportSyncFeedback("待同步口述属于其他仓库或来源不明，已阻止跨仓库上传，请切换回原仓库。");
         return;
       }
       try {
         await flush();
         renderLogList();
         if (!silent) {
-          const left = getQueue().filter((item) => !item.synced).length;
-          showToast(left ? "仍有 " + left + " 条待同步，请检查网络和写入权限" : "口述已全部同步");
+          const leftItems = getQueue().filter((item) => !item.synced);
+          const mismatched = leftItems.filter((item) => !item.destination || item.destination !== liveDest).length;
+          if (mismatched && mismatched === leftItems.length) {
+            reportSyncFeedback("另有 " + mismatched + " 条属于其他仓库或来源不明，已跳过上传。");
+          } else {
+            reportSyncFeedback(leftItems.length ? "仍有 " + leftItems.length + " 条待同步，请检查网络和写入权限" : "口述已全部同步");
+          }
         }
       } catch (err) {
-        showToast(err.message || "同步未完成，原话保留在本机");
+        if (!silent) reportSyncFeedback(err.message || "同步未完成，原话保留在本机");
       }
+    }
+
+    function checkTargetSwitchBlocked(nextDest) {
+      if (!nextDest) return null;
+      const unsyncedForeign = getQueue().some((item) => !item.synced && item.destination !== nextDest);
+      if (unsyncedForeign) {
+        return "还有属于其他目标的待同步口述，请先同步或导出后再切换目标。";
+      }
+      const hasDraft = document.getElementById("captureInput").value.trim().length > 0;
+      const draftDest = activeCapOrigin?.destination ?? null;
+      if (hasDraft && draftDest !== nextDest) {
+        return "口述面板中仍有原目标的未保存草稿，请先处理后再切换目标。";
+      }
+      return null;
     }
 
     let pulling = false;
@@ -1044,9 +2549,10 @@
         if (!background) status.textContent = "请先填写私有仓库名和 GitHub 细粒度令牌。";
         return;
       }
-      const old = loadJson(K_CFG, null);
-      if (old && destination(old) !== destination(cfg) && getQueue().some((item) => !item.synced)) {
-        status.textContent = "还有待同步口述，请先同步到原仓库再切换。";
+      const nextDest = destination(cfg);
+      const blockReasonBefore = checkTargetSwitchBlocked(nextDest);
+      if (blockReasonBefore) {
+        if (!background) status.textContent = blockReasonBefore;
         return;
       }
       pulling = true;
@@ -1055,19 +2561,36 @@
       try {
         const data = await pullSnapshot(cfg, practicing || hasPractice(deckData?.reread));
         if (background && (document.querySelector(".sheet-bg.open") || !practicing)) return;
+        // Re-check queue & active capture draft immediately before switching destination/deck
+        const blockReasonAfter = checkTargetSwitchBlocked(nextDest);
+        if (blockReasonAfter) {
+          if (!background) status.textContent = blockReasonAfter;
+          return;
+        }
+        const stampedData = {
+          ...data,
+          _origin: {
+            destination: nextDest,
+            repo: cfg.repo,
+            branch: cfg.branch || "main",
+          },
+        };
         // Never discard the working deck or change the upload destination on a failed download.
-        saveJson(K_DECK, data);
-        try { saveJson(K_CFG, cfg); }
+        saveJsonOrThrow(K_DECK, stampedData);
+        try { saveJsonOrThrow(K_CFG, cfg); }
         catch (error) {
           if (deckData) saveJson(K_DECK, deckData);
           else localStorage.removeItem(K_DECK);
           throw error;
         }
-        deckData = data;
-        const n = data.reread.cards.length;
+        clearUndoState();
+        deckData = stampedData;
+        hydrateScopeReviews();
+        const n = stampedData.reread.cards.length;
         status.textContent = "已缓存 " + n + " 张卡片，可离线阅读。";
-        if (!background) document.getElementById("syncSheet").classList.remove("open");
+        if (!background) closeSheet("syncSheet", { force: true });
         showToast("已同步 " + n + " 张卡片");
+        cardEnterDir = "fade";
         renderAll();
         void flushPendingQueue(true);
       } catch (err) {
@@ -1084,23 +2607,37 @@
     }
 
     async function pullFromLocalhost() {
+      const blockBefore = checkTargetSwitchBlocked("local");
+      if (blockBefore) {
+        reportSyncFeedback(blockBefore);
+        return;
+      }
       try {
         const res = await fetch("/api/local-research/thesis-reread/snapshot", { cache: "no-store" });
         if (!res.ok) throw new Error("本机接口暂不可用");
         const snap = await res.json();
+        const blockAfter = checkTargetSwitchBlocked("local");
+        if (blockAfter) {
+          reportSyncFeedback(blockAfter);
+          return;
+        }
         const localData = {
           generated_at: snap.generated_at,
           title: snap.thesis.title,
           files: { readme_sha256: snap.files.readme.sha256 },
           reread: snap.reread,
+          _origin: { destination: "local", repo: null, branch: null },
         };
-        saveJson(K_DECK, localData);
+        saveJsonOrThrow(K_DECK, localData);
+        clearUndoState();
         deckData = localData;
-        document.getElementById("syncSheet").classList.remove("open");
+        hydrateScopeReviews();
+        closeSheet("syncSheet", { force: true });
         showToast("已载入本机实时 " + deckData.reread.cards.length + " 张卡片");
+        cardEnterDir = "fade";
         renderAll();
       } catch (e) {
-        showToast(e instanceof Error ? e.message : "本机载入失败");
+        reportSyncFeedback(e instanceof Error ? e.message : "本机载入失败");
       }
     }
 
@@ -1115,7 +2652,7 @@
       document.getElementById("localPreviewBtn").style.display = isLocalhost() ? "block" : "none";
       document.getElementById("reviewSyncBtn").hidden = document.getElementById("reviewSyncHint").hidden =
         isLocalhost() || !hasPractice(deckData?.reread);
-      document.getElementById("syncSheet").classList.add("open");
+      openSheet("syncSheet", document.getElementById("ghRepo").value ? document.getElementById("pullNowBtn") : document.getElementById("ghRepo"));
     }
 
     function renderLogList() {
@@ -1140,10 +2677,11 @@
           row.append(context);
           if (deckData?.reread.cards.some((c) => c.id === item.target_card_id && c.practice)) {
             const retry = document.createElement("button");
+            retry.type = "button";
             retry.className = "pill-btn";
             retry.textContent = "回到这道练习";
             retry.onclick = () => {
-              document.getElementById("logSheet").classList.remove("open");
+              closeSheet("logSheet", { force: true, restoreFocus: false });
               setPractice(true, item.target_card_id, item.target_practice_stage === "follow");
             };
             row.append(retry);
@@ -1153,19 +2691,56 @@
       });
     }
 
+    document.getElementById("captureInput").addEventListener("input", () => {
+      if (discardArmed) resetDiscardGuard();
+      resetCaptureInlineWarn();
+    });
+    document.getElementById("keepCaptureBtn").onclick = () => {
+      resetDiscardGuard();
+      document.getElementById("captureInput").focus({ preventScroll: true });
+    };
+    document.getElementById("confirmDiscardBtn").onclick = () => {
+      document.getElementById("captureInput").value = "";
+      activeCapOrigin = null;
+      activeCapTarget = null;
+      closeSheet("captureSheet", { force: true });
+    };
+
     document.getElementById("saveCaptureBtn").onclick = async () => {
-      const text = document.getElementById("captureInput").value.trim();
-      if (!text) { showToast("请先输入想法后再保存"); return; }
+      const saveBtn = document.getElementById("saveCaptureBtn");
+      if (saveBtn.disabled) return;
+      const box = document.getElementById("captureInput");
+      const text = box.value.trim();
+      if (!text) {
+        showCaptureInlineWarn("请先输入或口述想法后再保存。");
+        box.focus({ preventScroll: true });
+        return;
+      }
+      const frozenDest = activeCapTarget?._frozenOrigin?.destination ?? activeCapOrigin?.destination ?? null;
+      const liveDest = currentDestination();
+      if (!frozenDest) {
+        showCaptureInlineWarn("当前缓存卡包缺少来源标记，已阻止保存与上传以防跨仓库串写。请先复制保留内容，再重新拉取卡包。");
+        return;
+      }
+      if (!liveDest || frozenDest !== liveDest) {
+        showCaptureInlineWarn("当前连接的仓库目标已变更，为防止跨仓库串写已阻止保存。请先复制保留这段内容，再切换回原仓库或重新打开记录面板。");
+        return;
+      }
+      saveBtn.disabled = true;
+      resetCaptureInlineWarn();
       const card = activeCapTarget;
       const now = new Date().toISOString();
+      const quickAction = activeCapIntent === "doubt"
+        ? "challenge"
+        : (card ? "revise" : "free_note");
       const item = {
         schema_version: "thesis-reread-capture.v1",
         capture_id: "cap_" + crypto.randomUUID().replaceAll("-", ""),
-        destination: isLocalhost() ? "localhost" : destination(loadJson(K_CFG, null)),
+        destination: frozenDest,
         created_at: now,
         source_device: "mobile-pwa",
         mode: activeCapMode,
-        quick_action: card ? "revise" : "free_note",
+        quick_action: quickAction,
         raw_transcript: text,
         suggested_category: selectedHint,
         target_card_id: card ? card.id : null,
@@ -1182,8 +2757,16 @@
       const queue = getQueue();
       queue.unshift(item);
       try { setQueue(queue); }
-      catch (error) { showToast(error.message); return; }
-      document.getElementById("captureSheet").classList.remove("open");
+      catch (error) {
+        saveBtn.disabled = false;
+        showCaptureInlineWarn(error.message || STORAGE_ERR);
+        return;
+      }
+      box.value = "";
+      activeCapOrigin = null;
+      activeCapTarget = null;
+      closeSheet("captureSheet", { force: true });
+      saveBtn.disabled = false;
       showToast("已存本机，正在同步");
       await flushPendingQueue(true);
       const saved = getQueue().find((record) => record.capture_id === item.capture_id);
@@ -1192,9 +2775,44 @@
         : "已存本机，尚未同步。联网后可重试");
     };
 
+    // Backdrop tap-to-close on every bottom sheet
+    document.querySelectorAll(".sheet-bg").forEach((bg) => {
+      bg.addEventListener("click", (e) => {
+        if (e.target === bg) closeSheet(bg.id);
+      });
+    });
+
+    // Global keyboard support: Esc closes open sheet; Space flips backside (never hijacks focused controls)
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const openBg = document.querySelector(".sheet-bg.open");
+        if (openBg) {
+          e.preventDefault();
+          closeSheet(openBg.id);
+        }
+        return;
+      }
+      if (practicing || !deckData || document.querySelector(".sheet-bg.open")) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target?.closest?.('button, a, input, textarea, select, summary, [role="button"], [contenteditable]')) return;
+      if (e.code === "Space") {
+        const flip = document.querySelector("#stage .flip-btn") || document.querySelector("#stage .drawer-btn");
+        if (flip) {
+          e.preventDefault();
+          flip.click();
+        }
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        advance("stand", 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        advance("prev", -1);
+      }
+    });
+
     document.getElementById("backToDeck").onclick = () => setPractice(false);
     document.getElementById("syncOpenBtn").onclick = openSyncSheet;
-    document.getElementById("closeSync").onclick = () => document.getElementById("syncSheet").classList.remove("open");
+    document.getElementById("closeSync").onclick = () => closeSheet("syncSheet");
     document.getElementById("pullNowBtn").onclick = () => pullFromGithub();
     document.getElementById("reviewSyncBtn").onclick = syncPractice;
     document.getElementById("pushNowBtn").onclick = () => flushPendingQueue(false);
@@ -1202,28 +2820,37 @@
     document.getElementById("freeCaptureBtn").onclick = () => {
       const target = practice?.voiceTarget();
       practice?.resetTimer();
-      openCaptureSheet(target || null, target ? "card_response" : "free_voice");
+      openCaptureSheet(target || null, target ? "card_response" : "free_voice", { intent: "note" });
     };
-    document.getElementById("closeCapture").onclick = () => document.getElementById("captureSheet").classList.remove("open");
-    document.getElementById("closeSynth").onclick = () => document.getElementById("synthSheet").classList.remove("open");
+    document.getElementById("closeCapture").onclick = () => closeSheet("captureSheet");
+    document.getElementById("closeSynth").onclick = () => closeSheet("synthSheet");
+    document.getElementById("closePhoto").onclick = () => closeSheet("photoSheet");
     document.getElementById("prevBtn").onclick = () => {
-      if (practicing) openCaptureSheet(null, "free_voice");
+      if (practicing) openCaptureSheet(null, "free_voice", { intent: "note" });
       else advance("prev", -1);
     };
-    document.getElementById("logOpenBtn").onclick = () => { renderLogList(); document.getElementById("logSheet").classList.add("open"); };
-    document.getElementById("closeLog").onclick = () => document.getElementById("logSheet").classList.remove("open");
+    document.getElementById("logOpenBtn").onclick = () => {
+      const logStatus = document.getElementById("logStatusText");
+      if (logStatus) { logStatus.hidden = true; logStatus.textContent = ""; }
+      renderLogList();
+      openSheet("logSheet", document.getElementById("closeLog"));
+    };
+    document.getElementById("closeLog").onclick = () => closeSheet("logSheet");
     document.getElementById("retryPushBtn").onclick = () => flushPendingQueue(false);
     document.getElementById("exportLogBtn").onclick = () => {
       const blob = new Blob([JSON.stringify(getQueue(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = "thesis-reread-mobile-captures.json";
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
     document.getElementById("themeBtn").onclick = () => {
       applyPalette(document.documentElement.dataset.palette === "obsidian" ? "alabaster" : "obsidian");
     };
 
+    window.addEventListener("blur", () => { activeCancelDrag?.(); });
     window.addEventListener("online", () => { void flushPendingQueue(true); });
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => undefined);
@@ -1236,6 +2863,7 @@
     }
 
     applyPalette((() => { try { return localStorage.getItem(K_PALETTE) || "alabaster"; } catch { return "alabaster"; } })());
+    hydrateScopeReviews();
     renderAll();
     if (navigator.onLine) {
       void flushPendingQueue(true);
