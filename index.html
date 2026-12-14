@@ -41,6 +41,7 @@
       --warn-soft: rgba(180, 83, 9, 0.11);
       --violet: #6d28d9;
       --violet-soft: rgba(109, 40, 217, 0.09);
+      --art-backdrop: #f4f4f1;
       --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 20px 44px -14px rgba(15, 23, 42, 0.13);
       --shadow-dock: 0 16px 40px -10px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
       /* Unified Apple Motion Tokens */
@@ -79,6 +80,7 @@
       --warn-soft: rgba(251, 191, 36, 0.14);
       --violet: #a78bfa;
       --violet-soft: rgba(167, 139, 250, 0.14);
+      --art-backdrop: #0e1015;
       --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.35), 0 28px 56px -14px rgba(0, 0, 0, 0.6);
       --shadow-dock: 0 18px 44px -8px rgba(0, 0, 0, 0.72);
     }
@@ -169,7 +171,7 @@
     }
     .scroll-strip::-webkit-scrollbar { display: none; }
     .content {
-      padding: 14px 16px 0;
+      padding: 14px 14px 0;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -221,7 +223,7 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 26px;
-      padding: 22px 20px 18px;
+      padding: 20px 18px 18px;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
@@ -258,6 +260,10 @@
     .stamp.skip { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent); }
     .card-top {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .card-top .pill-btn {
+      padding: 3px 10px;
+      font-size: 11px;
     }
     .kicker {
       font-size: 11.5px; font-weight: 600;
@@ -597,20 +603,9 @@
     }
     .lit-warn.danger { background: var(--danger-soft); border-left-color: var(--danger); color: var(--danger); font-weight: 600; }
     mark.hl { background: var(--danger-soft); color: var(--danger); padding: 0 4px; border-radius: 5px; font-weight: 700; }
-    .art-gallery {
-      display: flex; flex-direction: column; gap: 9px;
-      padding: 10px; border-radius: 16px;
-      background: var(--surface-soft); border: 1px solid var(--line);
-    }
-    .art-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    }
-    .art-ctx {
-      font-size: 11.5px; font-weight: 600; color: var(--ink-2); line-height: 1.45; min-width: 0; flex: 1 1 150px;
-    }
     .blind-btn {
-      flex-shrink: 0; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
-      border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      flex-shrink: 0; border: 1px solid var(--line); background: transparent; color: var(--ink-2);
+      border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
       touch-action: manipulation;
       transition: transform var(--dur-instant) var(--ease-press),
         background-color var(--dur-fast) var(--ease-out),
@@ -618,24 +613,44 @@
         color var(--dur-fast) var(--ease-out);
     }
     .blind-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
-    .art-grid { display: grid; gap: 8px; }
-    .art-grid.single { grid-template-columns: minmax(0, 1fr); }
-    .art-grid.pair, .art-grid.hero-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .art-fig { margin: 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .art-fig.hero { grid-column: 1 / -1; }
-    .art-zoom {
-      width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
-      padding: 4px; overflow: hidden; display: grid; place-items: center; cursor: zoom-in;
-      touch-action: manipulation;
+    .art-stage {
+      margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .art-hero-btn {
+      position: relative; display: block; width: 100%; padding: 0; margin: 0;
+      border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+      background: var(--art-backdrop); cursor: zoom-in; touch-action: manipulation;
       transition: transform var(--dur-instant) var(--ease-press), border-color var(--dur-fast) var(--ease-out);
     }
-    .art-img { display: block; width: 100%; height: 196px; object-fit: contain; border-radius: 8px; }
-    .art-grid.pair .art-img { height: 132px; }
-    .art-grid.hero-three .art-fig:not(.hero) .art-img { height: 112px; }
-    .art-cap { font-size: 11px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+    .art-hero-img {
+      display: block; width: 100%; height: auto; max-height: 290px; object-fit: contain;
+    }
+    .art-meta-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0;
+    }
+    .art-cap {
+      flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 1.45; color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .art-cap-idx {
+      margin-left: 6px; font-size: 11px; font-variant-numeric: tabular-nums;
+      opacity: 0.78; white-space: nowrap;
+    }
+    .art-thumbs {
+      display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+    }
+    .art-thumb {
+      width: 44px; height: 30px; padding: 0; margin: 0; border: none; border-radius: 6px;
+      overflow: hidden; background: var(--art-backdrop); cursor: pointer; flex-shrink: 0;
+      opacity: 0.6; box-shadow: 0 0 0 1px var(--line); touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        opacity var(--dur-fast) var(--ease-out),
+        box-shadow var(--dur-fast) var(--ease-out);
+    }
+    .art-thumb.active { opacity: 1; box-shadow: 0 0 0 2px var(--ink); }
+    .art-thumb-img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .work-ctx {
-      font-size: 11.5px; line-height: 1.5; color: var(--muted);
-      padding: 6px 10px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--line);
+      font-size: 12px; line-height: 1.5; color: var(--muted);
     }
     .bridge-hint {
       font-size: 11.5px; line-height: 1.5; color: var(--muted);
@@ -725,8 +740,7 @@
     }
     .bs-ref { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
     .bs-bridge {
-      padding: 10px 12px; border-radius: 12px; background: var(--surface);
-      border: 1px solid var(--line); border-left: 3px solid var(--violet);
+      padding: 2px 0 2px 11px; border-left: 3px solid var(--violet);
       display: flex; flex-direction: column; gap: 4px;
     }
     .bs-sec { display: flex; flex-direction: column; gap: 6px; }
@@ -752,12 +766,14 @@
     }
     .bs-redline-head { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--danger); }
     .bs-redline-body { margin: 0; font-size: 13px; line-height: 1.64; color: var(--ink); }
+    .bs-sec-follow {
+      padding-top: 13px; border-top: 1px solid var(--line);
+    }
     .bs-follow {
-      padding: 11px 12px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line);
-      display: flex; flex-direction: column; gap: 8px;
+      display: flex; flex-direction: column; gap: 7px;
     }
     .bs-fq { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.58; color: var(--ink); }
-    .bs-fa { margin: 0; padding-top: 8px; border-top: 1px dashed var(--line-strong); font-size: 13px; line-height: 1.66; color: var(--ink-2); }
+    .bs-fa { margin: 0; padding-top: 7px; border-top: 1px dashed var(--line); font-size: 13px; line-height: 1.66; color: var(--ink-2); }
     .bs-rewrites { display: flex; flex-direction: column; gap: 6px; }
     .bs-rewrite-pill {
       padding: 8px 11px; border-radius: 11px; background: var(--ok-soft);
@@ -786,9 +802,13 @@
     .discard-btn:active:not(:disabled) {
       transform: scale(0.975);
     }
-    .art-zoom:active:not(:disabled) { transform: scale(0.985); }
+    .art-hero-btn:active:not(:disabled) { transform: scale(0.985); }
+    .art-thumb:active:not(:disabled) { transform: scale(0.95); }
     @media (hover: hover) {
       .pill-btn:not(.active, .warn, :disabled):hover { background: var(--surface-hover); color: var(--ink); }
+      .blind-btn:not(.active):hover { border-color: var(--line-strong); color: var(--ink); }
+      .art-hero-btn:hover { border-color: var(--line-strong); }
+      .art-thumb:not(.active):hover { opacity: 0.9; }
       .act:not(.primary, .danger, :disabled):hover { background: var(--surface-hover); }
       .act.primary:not(:disabled):hover, .dock-voice:not(:disabled):hover, .flip-btn:not(:disabled):hover, .flip-btn-back:not(:disabled):hover { opacity: 0.92; }
       .chip:not(.active):hover { background: var(--surface-hover); color: var(--ink); }
@@ -827,7 +847,7 @@
         scroll-behavior: auto !important;
       }
       .pill-btn:active, .cross-tab:active, .act:active, .dock-voice:active,
-      .chip:active, .blind-btn:active, .flip-btn:active, .flip-btn-back:active, .art-zoom:active,
+      .chip:active, .blind-btn:active, .flip-btn:active, .flip-btn-back:active, .art-hero-btn:active, .art-thumb:active,
       .toast-undo:active, .discard-btn:active {
         transform: none !important;
       }
@@ -1032,6 +1052,7 @@
     let deepDiveId = null;
     let idx = 0;
     let crossIdx = 0;
+    let activePicIdx = 0;
     let backsideOpen = false;
     let blindTest = false;
     let drawerOpen = false;
@@ -1526,7 +1547,7 @@
               const topics = deckData.reread.deep_dives || [];
               if (!topics.some((t) => t.id === deepDiveId)) deepDiveId = topics[0]?.id || null;
             }
-            idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
             cardEnterDir = "fade";
             renderAll();
           },
@@ -1549,7 +1570,7 @@
           ) {
             mode = "browse";
           }
-          idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+          idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
           cardEnterDir = "fade";
           renderAll();
         },
@@ -1569,7 +1590,7 @@
           onClick: () => {
             clearUndoState();
             deepDiveId = t.id;
-            idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
             cardEnterDir = "fade";
             renderAll();
           },
@@ -1587,7 +1608,7 @@
               if (deck === "all") deck = "inference";
               scale = "all";
             }
-            idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
             cardEnterDir = "fade";
             renderAll();
           },
@@ -1603,7 +1624,7 @@
           active: scale === s.id,
           onClick: () => {
             clearUndoState();
-            scale = s.id; idx = 0; crossIdx = 0; backsideOpen = false; drawerOpen = false;
+            scale = s.id; idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
             cardEnterDir = "fade";
             renderAll();
           },
@@ -1641,6 +1662,7 @@
       const restoredIndex = restoredList.findIndex((c) => c.id === snap.cardId);
       idx = restoredIndex >= 0 ? restoredIndex : snap.prevIdx;
       crossIdx = snap.prevCrossIdx;
+      activePicIdx = snap.prevPicIdx ?? 0;
       backsideOpen = snap.prevBacksideOpen;
       drawerOpen = snap.prevDrawerOpen;
       cardEnterDir = "prev";
@@ -1679,6 +1701,7 @@
           action,
           prevIdx: curPos,
           prevCrossIdx: crossIdx,
+          prevPicIdx: activePicIdx,
           prevBacksideOpen: backsideOpen,
           prevDrawerOpen: drawerOpen,
           prevMode: mode,
@@ -1696,6 +1719,7 @@
       const nextPos = nextList.findIndex((c) => c.id === nextCardId);
       idx = nextPos >= 0 ? nextPos : ((curPos + delta + nextList.length) % nextList.length);
       crossIdx = 0;
+      activePicIdx = 0;
       backsideOpen = false;
       drawerOpen = false;
       cardEnterDir = delta < 0 ? "prev" : "next";
@@ -1842,6 +1866,7 @@
           deepDiveId = null;
           idx = 0;
           crossIdx = 0;
+          activePicIdx = 0;
           backsideOpen = false;
           drawerOpen = false;
           cardEnterDir = "fade";
@@ -2007,6 +2032,9 @@
         : (card.deck === "evidence" || card.deck === "defense" || (card.literature_meta && card.literature_meta.is_danger)) ? "danger"
         : (card.deck === "wording" || (card.literature_meta && card.literature_meta.read_status === "raw")) ? "warn" : "";
 
+      const picKeys = resolveCardPictureKeys(card);
+      if (activePicIdx < 0 || activePicIdx >= picKeys.length) activePicIdx = 0;
+
       const top = document.createElement("div");
       top.className = "card-top";
       const kickerEl = document.createElement("span");
@@ -2022,6 +2050,23 @@
         synBtn.textContent = "合起来看";
         synBtn.onclick = () => openSynthesis(card);
         rightMeta.appendChild(synBtn);
+      }
+      let blindBtnEl = null;
+      if (picKeys.length > 0) {
+        blindBtnEl = document.createElement("button");
+        blindBtnEl.type = "button";
+        blindBtnEl.className = "blind-btn" + (blindTest ? " active" : "");
+        blindBtnEl.setAttribute("aria-pressed", String(blindTest));
+        blindBtnEl.setAttribute("aria-label", "隐去作品名盲测");
+        blindBtnEl.textContent = blindTest ? "盲测中" : "盲测";
+        blindBtnEl.onclick = () => {
+          blindTest = !blindTest;
+          blindBtnEl.classList.toggle("active", blindTest);
+          blindBtnEl.setAttribute("aria-pressed", String(blindTest));
+          blindBtnEl.textContent = blindTest ? "盲测中" : "盲测";
+          syncBlindMask();
+        };
+        rightMeta.appendChild(blindBtnEl);
       }
       const counterText = ((idx % list.length) + 1) + " / " + list.length;
       const numSpan = document.createElement("span");
@@ -2051,56 +2096,67 @@
         frontFace.appendChild(tabs);
       }
 
-      const picKeys = resolveCardPictureKeys(card);
-      let artCtxEl = null;
-      let blindBtnEl = null;
-      const artPlateRefs = [];
+      let heroBtnEl = null;
+      let heroImgEl = null;
+      let heroCapTextEl = null;
+      let heroCapIdxEl = null;
+      const artThumbRefs = [];
       let workCtxEl = null;
       if (picKeys.length) {
-        const gallery = document.createElement("div");
-        gallery.className = "art-gallery";
-        const bar = document.createElement("div");
-        bar.className = "art-bar";
-        artCtxEl = document.createElement("span");
-        artCtxEl.className = "art-ctx";
-        blindBtnEl = document.createElement("button");
-        blindBtnEl.type = "button";
-        blindBtnEl.className = "blind-btn" + (blindTest ? " active" : "");
-        blindBtnEl.setAttribute("aria-pressed", String(blindTest));
-        blindBtnEl.textContent = "隐去作品名盲测";
-        blindBtnEl.onclick = () => {
-          blindTest = !blindTest;
-          blindBtnEl.classList.toggle("active", blindTest);
-          blindBtnEl.setAttribute("aria-pressed", String(blindTest));
-          syncBlindMask();
-        };
-        bar.append(artCtxEl, blindBtnEl);
-        gallery.appendChild(bar);
+        const stageFig = document.createElement("figure");
+        stageFig.className = "art-stage";
 
-        const grid = document.createElement("div");
-        grid.className = "art-grid " + (picKeys.length === 1 ? "single" : (picKeys.length === 2 ? "pair" : "hero-three"));
-        picKeys.forEach((picKey, pIdx) => {
-          const pic = deckData.reread.practice.pictures[picKey];
-          if (!pic) return;
-          const fig = document.createElement("figure");
-          fig.className = "art-fig" + (picKeys.length >= 3 && pIdx === 0 ? " hero" : "");
-          const zBtn = document.createElement("button");
-          zBtn.type = "button";
-          zBtn.className = "art-zoom";
-          zBtn.onclick = () => openPhotoSheet(picKey);
-          const img = document.createElement("img");
-          img.className = "art-img";
-          img.src = "data:image/jpeg;base64," + pic.jpeg;
-          zBtn.appendChild(img);
-          const cap = document.createElement("figcaption");
-          cap.className = "art-cap";
-          fig.append(zBtn, cap);
-          grid.appendChild(fig);
-          artPlateRefs.push({ pic, pIdx, zBtn, img, cap });
-        });
-        gallery.appendChild(grid);
-        frontFace.appendChild(gallery);
-      } else if (backside && backside.work_context) {
+        heroBtnEl = document.createElement("button");
+        heroBtnEl.type = "button";
+        heroBtnEl.className = "art-hero-btn";
+        heroImgEl = document.createElement("img");
+        heroImgEl.className = "art-hero-img";
+        heroBtnEl.appendChild(heroImgEl);
+        stageFig.appendChild(heroBtnEl);
+
+        const metaRow = document.createElement("figcaption");
+        metaRow.className = "art-meta-row";
+        const capWrap = document.createElement("div");
+        capWrap.className = "art-cap";
+        heroCapTextEl = document.createElement("span");
+        capWrap.appendChild(heroCapTextEl);
+        if (picKeys.length > 1) {
+          heroCapIdxEl = document.createElement("span");
+          heroCapIdxEl.className = "art-cap-idx";
+          capWrap.append(document.createTextNode(" "), heroCapIdxEl);
+        }
+        metaRow.appendChild(capWrap);
+
+        if (picKeys.length > 1) {
+          const thumbs = document.createElement("div");
+          thumbs.className = "art-thumbs";
+          thumbs.setAttribute("role", "group");
+          thumbs.setAttribute("aria-label", "切换图版");
+          picKeys.forEach((picKey, pIdx) => {
+            const pic = deckData.reread.practice.pictures[picKey];
+            if (!pic) return;
+            const tBtn = document.createElement("button");
+            tBtn.type = "button";
+            tBtn.className = "art-thumb";
+            const tImg = document.createElement("img");
+            tImg.className = "art-thumb-img";
+            tImg.src = "data:image/jpeg;base64," + pic.jpeg;
+            tImg.alt = "";
+            tBtn.appendChild(tImg);
+            tBtn.onclick = () => {
+              if (activePicIdx === pIdx) return;
+              activePicIdx = pIdx;
+              syncActivePic();
+            };
+            thumbs.appendChild(tBtn);
+            artThumbRefs.push({ pic, pIdx, tBtn });
+          });
+          metaRow.appendChild(thumbs);
+        }
+
+        stageFig.appendChild(metaRow);
+        frontFace.appendChild(stageFig);
+      } else if (backside && backside.work_context && backside.work_context.trim() !== (card.summary || "").trim()) {
         workCtxEl = document.createElement("div");
         workCtxEl.className = "work-ctx";
         workCtxEl.textContent = backside.work_context;
@@ -2246,6 +2302,31 @@
         }
       }
 
+      function syncActivePic() {
+        if (!picKeys.length || !heroBtnEl || !heroImgEl || !heroCapTextEl) return;
+        const masked = blindTest && !backsideOpen;
+        const safeIdx = activePicIdx % picKeys.length;
+        const picKey = picKeys[safeIdx];
+        const pic = deckData.reread.practice.pictures[picKey];
+        if (!pic) return;
+        const nextSrc = "data:image/jpeg;base64," + pic.jpeg;
+        if (heroImgEl.getAttribute("src") !== nextSrc) heroImgEl.setAttribute("src", nextSrc);
+        heroBtnEl.onclick = () => openPhotoSheet(picKey);
+        heroBtnEl.setAttribute("aria-label", masked ? "放大查看盲测图版" : ("放大查看 " + (pic.caption || "")));
+        heroImgEl.alt = masked ? "盲测作品图版" : (pic.alt || pic.caption || "");
+        heroCapTextEl.textContent = masked ? "盲测图版" : (pic.caption || "");
+        if (heroCapIdxEl) heroCapIdxEl.textContent = (safeIdx + 1) + " / " + picKeys.length;
+        artThumbRefs.forEach(({ pic: tPic, pIdx, tBtn }) => {
+          const isCurrent = pIdx === safeIdx;
+          tBtn.classList.toggle("active", isCurrent);
+          tBtn.setAttribute("aria-pressed", String(isCurrent));
+          tBtn.setAttribute(
+            "aria-label",
+            masked ? ("切换到盲测图版 " + (pIdx + 1)) : ("切换到图版 " + (pIdx + 1) + "：" + (tPic.caption || "")),
+          );
+        });
+      }
+
       function syncBlindMask() {
         const masked = picKeys.length > 0 && blindTest && !backsideOpen;
         const tab = currentActiveTab();
@@ -2253,16 +2334,7 @@
         kickerEl.textContent = masked
           ? (card.deck === "cross_chapter" ? "盲测个案" : maskBlindTitles(card.kicker))
           : card.kicker;
-        if (artCtxEl) {
-          artCtxEl.textContent = masked
-            ? "盲测模式 · 先观察画面细节再翻到背面"
-            : ((backside && backside.work_context) || "相关作品图版");
-        }
-        artPlateRefs.forEach(({ pic, pIdx, zBtn, img, cap }) => {
-          zBtn.setAttribute("aria-label", masked ? "放大查看盲测图版" : ("放大查看 " + (pic.caption || "")));
-          img.alt = masked ? "盲测作品图版" : (pic.alt || pic.caption || "");
-          cap.textContent = masked ? ("盲测图版 " + (pIdx + 1)) : (pic.caption || "");
-        });
+        syncActivePic();
         if (workCtxEl) workCtxEl.hidden = masked;
         h.textContent = masked ? maskBlindTitles(rawTitle) : rawTitle;
         if (backRecapEl) backRecapEl.textContent = masked ? maskBlindTitles(rawTitle) : rawTitle;
@@ -2408,7 +2480,7 @@
 
         if (backside.follow_up_q || backside.follow_up_reply) {
           const s4 = document.createElement("div");
-          s4.className = "bs-sec";
+          s4.className = "bs-sec bs-sec-follow";
           const head4 = document.createElement("span");
           head4.className = "bs-sec-head";
           head4.textContent = "04 · 评委第二刀与反手接招";
@@ -2759,6 +2831,7 @@
         }
         clearUndoState();
         deckData = stampedData;
+        activePicIdx = 0;
         hydrateScopeReviews();
         const n = stampedData.reread.cards.length;
         status.textContent = "已缓存 " + n + " 张卡片，可离线阅读。";
@@ -2805,6 +2878,7 @@
         saveJsonOrThrow(K_DECK, localData);
         clearUndoState();
         deckData = localData;
+        activePicIdx = 0;
         hydrateScopeReviews();
         closeSheet("syncSheet", { force: true });
         showToast("已载入本机实时 " + deckData.reread.cards.length + " 张卡片");
