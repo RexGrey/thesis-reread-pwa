@@ -174,31 +174,22 @@
       flex-direction: column;
       gap: 12px;
     }
-    .card {
+    .card-wrap {
       position: relative;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 26px;
-      padding: 22px 20px 18px;
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      perspective: 1400px;
       touch-action: pan-y;
       user-select: none;
       transition: transform var(--dur-base) var(--ease-spring),
-        opacity var(--dur-fast) var(--ease-out),
-        background-color var(--dur-base) var(--ease-out),
-        border-color var(--dur-fast) var(--ease-out);
+        opacity var(--dur-fast) var(--ease-out);
     }
-    .card.dragging {
+    .card-wrap.dragging {
       animation: none;
       transition: none;
       will-change: transform;
     }
-    .card.enter-next:not(.dragging) { animation: cardEnterNext var(--dur-base) var(--ease-out) backwards; }
-    .card.enter-prev:not(.dragging) { animation: cardEnterPrev var(--dur-base) var(--ease-out) backwards; }
-    .card.enter-fade:not(.dragging) { animation: cardEnterFade var(--dur-fast) var(--ease-out) backwards; }
+    .card-wrap.enter-next:not(.dragging) { animation: cardEnterNext var(--dur-base) var(--ease-out) backwards; }
+    .card-wrap.enter-prev:not(.dragging) { animation: cardEnterPrev var(--dur-base) var(--ease-out) backwards; }
+    .card-wrap.enter-fade:not(.dragging) { animation: cardEnterFade var(--dur-fast) var(--ease-out) backwards; }
     @keyframes cardEnterNext {
       from { opacity: 0; transform: translate3d(16px, 0, 0); }
       to { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -211,15 +202,58 @@
       from { opacity: 0; transform: translate3d(0, 8px, 0); }
       to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
+    .card-flipper {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      transition: transform 420ms var(--ease-spring);
+      will-change: transform;
+    }
+    .card-flipper.flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      grid-area: 1 / 1;
+      min-width: 0;
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      padding: 22px 20px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: background-color var(--dur-base) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out);
+    }
+    .card-face.front {
+      transform: rotateY(0deg);
+      z-index: 2;
+    }
+    .card-face.back {
+      transform: rotateY(180deg);
+      z-index: 1;
+      border-color: var(--line-strong);
+      background: color-mix(in srgb, var(--surface-soft) 22%, var(--surface));
+    }
+    .card-flipper:not(.flipped) .card-face.front { pointer-events: auto; }
+    .card-flipper:not(.flipped) .card-face.back { pointer-events: none; }
+    .card-flipper.flipped .card-face.front { pointer-events: none; z-index: 1; }
+    .card-flipper.flipped .card-face.back { pointer-events: auto; z-index: 2; }
     .stamp {
-      position: absolute; top: 18px; right: 18px; z-index: 4;
+      position: absolute; top: 18px; right: 18px; z-index: 10;
       padding: 5px 12px; border-radius: 999px;
       font-size: 11.5px; font-weight: 700; pointer-events: none;
       opacity: 0;
-      transform: scale(0.88);
+      transform: translate3d(0, 0, 2px) scale(0.88);
       transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
     }
-    .card.dragging .stamp { transition: none; }
+    .card-wrap.dragging .stamp { transition: none; }
     .stamp.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent); }
     .stamp.skip { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent); }
     .card-top {
@@ -607,36 +641,87 @@
       font-size: 11.5px; line-height: 1.5; color: var(--muted);
       padding-left: 10px; border-left: 2px dashed var(--line-strong);
     }
-    .flip-group { display: flex; flex-direction: column; gap: 0; }
-    .flip-row { display: flex; flex-direction: column; gap: 7px; }
+    .flip-row { display: flex; flex-direction: column; gap: 8px; }
     .flip-btn {
-      width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 14px;
+      width: 100%; min-height: 46px; padding: 11px 15px; border-radius: 15px;
       border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary);
-      font-size: 13px; font-weight: 600; cursor: pointer;
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       touch-action: manipulation;
       transition: transform var(--dur-instant) var(--ease-press),
         background-color var(--dur-fast) var(--ease-out),
         border-color var(--dur-fast) var(--ease-out),
-        color var(--dur-fast) var(--ease-out);
+        color var(--dur-fast) var(--ease-out),
+        opacity var(--dur-fast) var(--ease-out);
     }
-    .flip-btn.open { background: var(--surface-soft); color: var(--ink); border-color: var(--line-strong); }
+    .flip-btn-main {
+      display: inline-flex; align-items: center; gap: 7px; min-width: 0;
+    }
+    .flip-glyph {
+      display: inline-grid; place-items: center;
+      font-size: 14.5px; line-height: 1; flex-shrink: 0;
+    }
+    .flip-btn-back .flip-glyph {
+      font-size: 13.5px;
+    }
     .flip-hint {
       display: inline-flex; align-items: center; gap: 4px;
-      font-size: 11px; opacity: 0.82; font-weight: 500; white-space: nowrap;
+      font-size: 11px; opacity: 0.78; font-weight: 500; white-space: nowrap; flex-shrink: 0;
     }
-    .backside-panel {
-      border-radius: 18px; border: 1px solid var(--line-strong);
-      background: color-mix(in srgb, var(--surface-soft) 76%, var(--surface));
-      padding: 15px 14px; display: flex; flex-direction: column; gap: 13px; user-select: text;
+    .flip-btn-back {
+      flex-shrink: 0;
+      min-height: 36px; padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+      touch-action: manipulation;
+      transition: transform var(--dur-instant) var(--ease-press),
+        background-color var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out),
+        opacity var(--dur-fast) var(--ease-out);
     }
-    .bs-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      padding-bottom: 10px; border-bottom: 1px solid var(--line);
+    .front-foot-hint {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+    .back-head {
+      display: flex; flex-direction: column; gap: 8px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--line);
+    }
+    .back-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .back-top-meta {
+      display: flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: wrap;
+    }
+    .back-counter {
+      font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .back-recap {
+      margin: 0;
+      font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+      font-size: 14px; line-height: 1.5; font-weight: 600; color: var(--ink-2);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .back-body {
+      display: flex; flex-direction: column; gap: 13px;
+    }
+    .card-face.back .card-actions {
+      margin-top: auto;
+      padding-top: 8px;
     }
     .bs-badge {
       font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
-      padding: 3px 9px; border-radius: 999px;
+      padding: 4px 10px; border-radius: 999px;
     }
     .bs-ref { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
     .bs-bridge {
@@ -696,6 +781,7 @@
     .chip:active:not(:disabled),
     .blind-btn:active:not(:disabled),
     .flip-btn:active:not(:disabled),
+    .flip-btn-back:active:not(:disabled),
     .toast-undo:active:not(:disabled),
     .discard-btn:active:not(:disabled) {
       transform: scale(0.975);
@@ -704,7 +790,7 @@
     @media (hover: hover) {
       .pill-btn:not(.active, .warn, :disabled):hover { background: var(--surface-hover); color: var(--ink); }
       .act:not(.primary, .danger, :disabled):hover { background: var(--surface-hover); }
-      .act.primary:not(:disabled):hover, .dock-voice:not(:disabled):hover, .flip-btn:not(.open):hover { opacity: 0.92; }
+      .act.primary:not(:disabled):hover, .dock-voice:not(:disabled):hover, .flip-btn:not(:disabled):hover, .flip-btn-back:not(:disabled):hover { opacity: 0.92; }
       .chip:not(.active):hover { background: var(--surface-hover); color: var(--ink); }
       .cross-tab:not(.active):hover { color: var(--ink); }
       .drawer-btn:hover { color: var(--accent); }
@@ -732,6 +818,7 @@
       .dock { gap: 5px; }
       .dock-voice { padding-inline: 8px; font-size: 13px; }
       .shell.practicing .content { padding-inline: 9px; }
+      .card-face { padding: 18px 15px 16px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -740,9 +827,43 @@
         scroll-behavior: auto !important;
       }
       .pill-btn:active, .cross-tab:active, .act:active, .dock-voice:active,
-      .chip:active, .blind-btn:active, .flip-btn:active, .art-zoom:active,
+      .chip:active, .blind-btn:active, .flip-btn:active, .flip-btn-back:active, .art-zoom:active,
       .toast-undo:active, .discard-btn:active {
         transform: none !important;
+      }
+      .card-wrap { perspective: none; }
+      .card-flipper,
+      .card-flipper.flipped {
+        transform: none !important;
+        transform-style: flat !important;
+        -webkit-transform-style: flat !important;
+        will-change: auto !important;
+      }
+      .card-face.front,
+      .card-face.back {
+        transform: none !important;
+        backface-visibility: visible !important;
+        -webkit-backface-visibility: visible !important;
+      }
+      .card-flipper:not(.flipped) .card-face.front {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .card-flipper:not(.flipped) .card-face.back {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .card-flipper.flipped .card-face.front {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .card-flipper.flipped .card-face.back {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
       }
       .sheet-bg .sheet { transform: none !important; }
       .collapse-slot, .drawer-slot, .stamp { transform: none !important; }
@@ -930,6 +1051,7 @@
     let sheetReturnFocus = null;
     let discardArmed = false;
     let activeCancelDrag = null;
+    let activeFlipToggle = null;
 
     const STORAGE_ERR = "设备存储空间不足或存储被禁用，未能保存。请保留当前内容后重试。";
 
@@ -1522,6 +1644,7 @@
       backsideOpen = snap.prevBacksideOpen;
       drawerOpen = snap.prevDrawerOpen;
       cardEnterDir = "prev";
+      if (window.scrollY > 40) window.scrollTo(0, 0);
       renderStrips();
       renderStage();
       showToast("已撤销，回到上一张", { duration: 1800 });
@@ -1576,6 +1699,7 @@
       backsideOpen = false;
       drawerOpen = false;
       cardEnterDir = delta < 0 ? "prev" : "next";
+      if (window.scrollY > 40) window.scrollTo(0, 0);
       renderStage();
 
       if (reversible && token != null) {
@@ -1618,6 +1742,7 @@
 
     function renderStage() {
       activeCancelDrag = null;
+      activeFlipToggle = null;
       const enterDir = cardEnterDir;
       cardEnterDir = "none";
       const stage = document.getElementById("stage");
@@ -1728,21 +1853,27 @@
       }
 
       const card = list[idx % list.length];
+      const backside = resolveCardBackside(card);
+      if (!backside) backsideOpen = false;
       const currentActiveTab = () => (card.cross_tabs && card.cross_tabs.length ? card.cross_tabs[crossIdx % card.cross_tabs.length] : null);
-      const el = document.createElement("article");
-      el.className = "card" + (enterDir !== "none" ? (" enter-" + enterDir) : "");
+      const wrap = document.createElement("div");
+      wrap.className = "card-wrap" + (enterDir !== "none" ? (" enter-" + enterDir) : "");
       if (enterDir !== "none") {
-        el.addEventListener("animationend", () => {
-          el.classList.remove("enter-next", "enter-prev", "enter-fade");
+        wrap.addEventListener("animationend", () => {
+          wrap.classList.remove("enter-next", "enter-prev", "enter-fade");
         }, { once: true });
       }
+
+      const flipper = document.createElement("div");
+      flipper.className = "card-flipper" + (backside && backsideOpen ? " flipped" : "");
+      wrap.appendChild(flipper);
 
       const stampEl = document.createElement("div");
       stampEl.className = "stamp";
       stampEl.setAttribute("aria-hidden", "true");
-      el.appendChild(stampEl);
+      wrap.appendChild(stampEl);
 
-      // Direct-manipulation 1:1 touch swipe with axis lock + proportional stamp opacity
+      // Direct-manipulation 1:1 touch/mouse swipe on outer .card-wrap (works on BOTH front and back faces)
       // Strictly separates pointerup (commit) from pointercancel/lostpointercapture (abort & spring back)
       let dragPointerId = null;
       let dragX0 = null;
@@ -1751,10 +1882,10 @@
       let dragLocked = null;
 
       const resetDragVisuals = () => {
-        el.classList.remove("dragging");
-        el.style.transform = "";
+        wrap.classList.remove("dragging");
+        wrap.style.transform = "";
         stampEl.style.opacity = "0";
-        stampEl.style.transform = "scale(0.88)";
+        stampEl.style.transform = prefersReducedMotion() ? "" : "translate3d(0, 0, 2px) scale(0.88)";
       };
 
       const cancelDrag = (e) => {
@@ -1765,14 +1896,14 @@
         dragY0 = null;
         dragDx = 0;
         dragLocked = null;
-        try { if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid); } catch {}
+        try { if (wrap.hasPointerCapture(pid)) wrap.releasePointerCapture(pid); } catch {}
         resetDragVisuals();
       };
       activeCancelDrag = cancelDrag;
 
-      el.addEventListener("pointerdown", (e) => {
+      wrap.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
-        if (e.target.closest("button, a, input, textarea, summary, details, .backside-panel, .quote-text")) return;
+        if (e.target.closest("button, a, input, textarea, summary, details, .quote-text, .bib-box")) return;
         if (dragPointerId !== null) return;
         dragPointerId = e.pointerId;
         dragX0 = e.clientX;
@@ -1780,10 +1911,10 @@
         dragDx = 0;
         dragLocked = null;
         if (e.pointerType === "mouse") {
-          try { el.setPointerCapture(e.pointerId); } catch {}
+          try { wrap.setPointerCapture(e.pointerId); } catch {}
         }
       });
-      el.addEventListener("pointermove", (e) => {
+      wrap.addEventListener("pointermove", (e) => {
         if (dragPointerId !== e.pointerId || dragX0 === null) return;
         if (e.pointerType === "mouse" && e.buttons === 0) {
           cancelDrag(e);
@@ -1798,27 +1929,28 @@
           }
           if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
             dragLocked = "x";
-            el.classList.remove("enter-next", "enter-prev", "enter-fade");
-            el.classList.add("dragging");
-            try { if (!el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId); } catch {}
+            wrap.classList.remove("enter-next", "enter-prev", "enter-fade");
+            wrap.classList.add("dragging");
+            try { if (!wrap.hasPointerCapture(e.pointerId)) wrap.setPointerCapture(e.pointerId); } catch {}
           } else {
             return;
           }
         }
         if (dragLocked !== "x") return;
         dragDx = dx;
-        if (!prefersReducedMotion()) {
-          el.style.transform = "translate3d(" + dragDx.toFixed(1) + "px, 0, 0) rotate(" + (dragDx * 0.028).toFixed(2) + "deg)";
+        const reduced = prefersReducedMotion();
+        if (!reduced) {
+          wrap.style.transform = "translate3d(" + dragDx.toFixed(1) + "px, 0, 0) rotate(" + (dragDx * 0.028).toFixed(2) + "deg)";
         }
         const ratio = Math.min(1, Math.abs(dragDx) / 92);
         if (Math.abs(dragDx) > 12) {
           stampEl.className = "stamp " + (dragDx > 0 ? "ok" : "skip");
           stampEl.textContent = dragDx > 0 ? "站得住 →" : "← 稍后再看";
           stampEl.style.opacity = ratio.toFixed(3);
-          stampEl.style.transform = "scale(" + (0.88 + ratio * 0.12).toFixed(3) + ")";
+          stampEl.style.transform = reduced ? "" : ("translate3d(0, 0, 2px) scale(" + (0.88 + ratio * 0.12).toFixed(3) + ")");
         } else {
           stampEl.style.opacity = "0";
-          stampEl.style.transform = "scale(0.88)";
+          stampEl.style.transform = reduced ? "" : "translate3d(0, 0, 2px) scale(0.88)";
         }
       });
       const finishDrag = (e) => {
@@ -1830,8 +1962,8 @@
         dragY0 = null;
         dragDx = 0;
         dragLocked = null;
-        try { if (el.hasPointerCapture(pid)) el.releasePointerCapture(pid); } catch {}
-        el.classList.remove("dragging");
+        try { if (wrap.hasPointerCapture(pid)) wrap.releasePointerCapture(pid); } catch {}
+        wrap.classList.remove("dragging");
         if (delta > 88) {
           advance("stand", 1);
           return;
@@ -1842,9 +1974,34 @@
         }
         resetDragVisuals();
       };
-      el.addEventListener("pointerup", finishDrag);
-      el.addEventListener("pointercancel", cancelDrag);
-      el.addEventListener("lostpointercapture", cancelDrag);
+      wrap.addEventListener("pointerup", finishDrag);
+      wrap.addEventListener("pointercancel", cancelDrag);
+      wrap.addEventListener("lostpointercapture", cancelDrag);
+
+      const buildCardActions = () => {
+        const acts = document.createElement("div");
+        acts.className = "card-actions";
+        [
+          { label: "稍后再看", cls: "act", fn: () => advance("skip", 1) },
+          { label: "记一句 · 口述", cls: "act primary", fn: () => openCaptureSheet(captureTargetForCard(card, currentActiveTab()), "card_response", { intent: "note" }) },
+          { label: "这里存疑", cls: "act danger", fn: () => openCaptureSheet(captureTargetForCard(card, currentActiveTab()), "card_response", { presetHint: "question_evidence", intent: "doubt" }) },
+          { label: "站得住 →", cls: "act", fn: () => advance("stand", 1) },
+        ].forEach((a) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = a.cls;
+          b.textContent = a.label;
+          b.onclick = a.fn;
+          acts.appendChild(b);
+        });
+        return acts;
+      };
+
+      const frontFace = document.createElement("article");
+      frontFace.className = "card-face front";
+      frontFace.setAttribute("aria-label", "卡片正面");
+      frontFace.inert = Boolean(backside && backsideOpen);
+      frontFace.setAttribute("aria-hidden", String(Boolean(backside && backsideOpen)));
 
       const kickerTone = card.deck === "inference" ? "violet"
         : (card.deck === "evidence" || card.deck === "defense" || (card.literature_meta && card.literature_meta.is_danger)) ? "danger"
@@ -1866,11 +2023,12 @@
         synBtn.onclick = () => openSynthesis(card);
         rightMeta.appendChild(synBtn);
       }
+      const counterText = ((idx % list.length) + 1) + " / " + list.length;
       const numSpan = document.createElement("span");
-      numSpan.textContent = ((idx % list.length) + 1) + " / " + list.length;
+      numSpan.textContent = counterText;
       rightMeta.appendChild(numSpan);
       top.appendChild(rightMeta);
-      el.appendChild(top);
+      frontFace.appendChild(top);
 
       const crossTabButtons = [];
       if (card.cross_tabs && card.cross_tabs.length) {
@@ -1890,10 +2048,9 @@
           crossTabButtons.push(tb);
           tabs.appendChild(tb);
         });
-        el.appendChild(tabs);
+        frontFace.appendChild(tabs);
       }
 
-      const backside = resolveCardBackside(card);
       const picKeys = resolveCardPictureKeys(card);
       let artCtxEl = null;
       let blindBtnEl = null;
@@ -1942,17 +2099,17 @@
           artPlateRefs.push({ pic, pIdx, zBtn, img, cap });
         });
         gallery.appendChild(grid);
-        el.appendChild(gallery);
+        frontFace.appendChild(gallery);
       } else if (backside && backside.work_context) {
         workCtxEl = document.createElement("div");
         workCtxEl.className = "work-ctx";
         workCtxEl.textContent = backside.work_context;
-        el.appendChild(workCtxEl);
+        frontFace.appendChild(workCtxEl);
       }
 
       const h = document.createElement("h1");
       h.className = "title";
-      el.appendChild(h);
+      frontFace.appendChild(h);
 
       if (card.literature_meta) {
         const lm = card.literature_meta;
@@ -1965,12 +2122,12 @@
           '<span class="lit-pill ' + citeCls + '">' + escapeHtml(lm.citation_rule_label) + "</span>" +
           '<span class="lit-pill warn">' + escapeHtml(lm.read_status_label) + "</span>" +
           '<span class="lit-pill">' + escapeHtml(lm.chapter_tag + (lm.thesis_ref_id ? " · " + lm.thesis_ref_id : "")) + "</span>";
-        el.appendChild(metaWrap);
+        frontFace.appendChild(metaWrap);
         if (lm.warning_callout) {
           const wEl = document.createElement("div");
           wEl.className = "lit-warn" + (lm.is_danger ? " danger" : "");
           wEl.textContent = lm.warning_callout;
-          el.appendChild(wEl);
+          frontFace.appendChild(wEl);
         }
       }
 
@@ -1988,10 +2145,10 @@
         bridgeLine2El.textContent = card.bridge.premise_b;
         bridgeHintEl = document.createElement("div");
         bridgeHintEl.className = "bridge-hint";
-        bridgeHintEl.textContent = "停顿 10 秒先自己收束结论，再翻看背面核对";
+        bridgeHintEl.textContent = "停顿 10 秒先自己收束结论，再翻到背面核对";
         bridgeHintEl.hidden = backsideOpen;
         br.append(bridgeLine1El, bridgeLine2El, bridgeHintEl);
-        el.appendChild(br);
+        frontFace.appendChild(br);
       }
 
       if (card.deck === "wording" && card.quote_snapshot) {
@@ -2000,8 +2157,12 @@
         const safe = escapeHtml(card.quote_snapshot);
         const w = escapeHtml(card.target_word || "");
         q.innerHTML = w ? safe.split(w).join('<mark class="hl">' + w + "</mark>") : safe;
-        el.appendChild(q);
+        frontFace.appendChild(q);
       }
+
+      const sum = document.createElement("p");
+      sum.className = "summary";
+      frontFace.appendChild(sum);
 
       let oralBoxEl = null;
       if (card.oral_echo && card.oral_echo.text) {
@@ -2010,29 +2171,76 @@
         oralBoxEl.innerHTML =
           '<span class="oral-label">口述整合稿呼应 · 第 ' + escapeHtml(card.oral_echo.line) + " 行</span>" +
           '<p class="oral-text">' + escapeHtml(card.oral_echo.text) + "</p>";
-        el.appendChild(oralBoxEl);
       }
 
-      const sum = document.createElement("p");
-      sum.className = "summary";
-      el.appendChild(sum);
+      const drawer = document.createElement("div");
+      drawer.className = "quote-drawer";
+      const dBtn = document.createElement("button");
+      dBtn.type = "button";
+      dBtn.className = "drawer-btn" + (drawerOpen ? " open" : "");
+      dBtn.setAttribute("aria-expanded", String(drawerOpen));
+      const locatorEl = document.createElement("span");
+      const toggle = document.createElement("span");
+      toggle.className = "drawer-toggle";
+      toggle.innerHTML = '<span class="drawer-toggle-txt">' + (drawerOpen ? "收起" : "展开") + "</span>" + CHEV_SVG;
+      dBtn.append(locatorEl, toggle);
+      drawer.appendChild(dBtn);
 
-      let locatorEl = null;
-      let quoteTextEl = null;
+      const dWrap = document.createElement("div");
+      dWrap.className = "collapse-wrap" + (drawerOpen ? " open" : "");
+      dWrap.setAttribute("aria-hidden", String(!drawerOpen));
+      const dInner = document.createElement("div");
+      dInner.className = "collapse-inner";
+      dInner.inert = !drawerOpen;
+      const dSlot = document.createElement("div");
+      dSlot.className = "drawer-slot";
+
+      const quoteTextEl = document.createElement("p");
+      quoteTextEl.className = "quote-text";
+      dSlot.appendChild(quoteTextEl);
       let bibEl = null;
+      if (card.bibliography) {
+        bibEl = document.createElement("div");
+        bibEl.className = "bib-box";
+        bibEl.textContent = "完整题录：" + card.bibliography;
+        dSlot.appendChild(bibEl);
+      }
+      if (card.impact_radar && card.impact_radar.total_paragraph_hits > 0) {
+        const rInfo = document.createElement("div");
+        rInfo.style.cssText = "margin-top:8px;font-size:12px;color:var(--accent);line-height:1.6";
+        rInfo.textContent = "反向影响雷达：牵动正文 " + card.impact_radar.total_paragraph_hits + " 处段落"
+          + (card.impact_radar.cross_chapter_hits > 0 ? "（含跨章 " + card.impact_radar.cross_chapter_hits + " 处）" : "")
+          + (card.impact_radar.affected_chapters && card.impact_radar.affected_chapters.length ? " · 涉及 " + card.impact_radar.affected_chapters.join("、") : "");
+        dSlot.appendChild(rInfo);
+      }
+      dInner.appendChild(dSlot);
+      dWrap.appendChild(dInner);
+      drawer.appendChild(dWrap);
+
+      dBtn.onclick = () => {
+        drawerOpen = !drawerOpen;
+        dBtn.classList.toggle("open", drawerOpen);
+        dBtn.setAttribute("aria-expanded", String(drawerOpen));
+        const txt = toggle.querySelector(".drawer-toggle-txt");
+        if (txt) txt.textContent = drawerOpen ? "收起" : "展开";
+        dWrap.classList.toggle("open", drawerOpen);
+        dWrap.setAttribute("aria-hidden", String(!drawerOpen));
+        dInner.inert = !drawerOpen;
+      };
+
+      let frontFlipBtn = null;
+      let backFace = null;
+      let backFlipBtn = null;
+      let backRecapEl = null;
 
       function syncDrawerContent() {
         const masked = picKeys.length > 0 && blindTest && !backsideOpen;
         const tab = currentActiveTab();
-        if (locatorEl) {
-          const line = tab ? (tab.line ?? null) : card.source_line;
-          const file = (tab && tab.source_file) || card.source_file;
-          locatorEl.textContent = "对照原稿与材料（" + file + (line ? " · 第 " + line + " 行" : " · 位置待核对") + "）";
-        }
-        if (quoteTextEl) {
-          const rawQuote = tab ? (tab.quote || "") : (card.quote_snapshot || "");
-          quoteTextEl.textContent = masked ? maskBlindTitles(rawQuote) : rawQuote;
-        }
+        const line = tab ? (tab.line ?? null) : card.source_line;
+        const file = (tab && tab.source_file) || card.source_file;
+        locatorEl.textContent = "对照原稿与材料（" + file + (line ? " · 第 " + line + " 行" : " · 位置待核对") + "）";
+        const rawQuote = tab ? (tab.quote || "") : (card.quote_snapshot || "");
+        quoteTextEl.textContent = masked ? maskBlindTitles(rawQuote) : rawQuote;
         if (bibEl && card.bibliography) {
           bibEl.textContent = "完整题录：" + (masked ? maskBlindTitles(card.bibliography) : card.bibliography);
         }
@@ -2047,7 +2255,7 @@
           : card.kicker;
         if (artCtxEl) {
           artCtxEl.textContent = masked
-            ? "盲测模式 · 先观察画面细节再翻看背面"
+            ? "盲测模式 · 先观察画面细节再翻到背面"
             : ((backside && backside.work_context) || "相关作品图版");
         }
         artPlateRefs.forEach(({ pic, pIdx, zBtn, img, cap }) => {
@@ -2057,13 +2265,14 @@
         });
         if (workCtxEl) workCtxEl.hidden = masked;
         h.textContent = masked ? maskBlindTitles(rawTitle) : rawTitle;
+        if (backRecapEl) backRecapEl.textContent = masked ? maskBlindTitles(rawTitle) : rawTitle;
         if (bridgeLine1El && card.bridge) bridgeLine1El.textContent = masked ? maskBlindTitles(card.bridge.premise_a) : card.bridge.premise_a;
         if (bridgeLine2El && card.bridge) bridgeLine2El.textContent = masked ? maskBlindTitles(card.bridge.premise_b) : card.bridge.premise_b;
-        if (oralBoxEl) oralBoxEl.hidden = masked;
+        if (oralBoxEl && !backside) oralBoxEl.hidden = masked;
         if (masked) {
           const maskedSummary = maskBlindTitles(card.summary || "");
           const hidesSubtitle = card.deck === "cross_chapter" || card.deck === "defense";
-          sum.textContent = hidesSubtitle ? "盲测中：已隐去作品名与答案提示，翻看背面后揭晓。" : maskedSummary;
+          sum.textContent = hidesSubtitle ? "盲测中：已隐去作品名与答案提示，翻到背面后揭晓。" : maskedSummary;
         } else {
           sum.textContent = card.summary || "";
         }
@@ -2081,22 +2290,16 @@
       }
 
       if (backside) {
-        const flipGroup = document.createElement("div");
-        flipGroup.className = "flip-group";
-
         const flipRow = document.createElement("div");
         flipRow.className = "flip-row";
-        const flipBtn = document.createElement("button");
-        flipBtn.type = "button";
-        flipBtn.className = "flip-btn" + (backsideOpen ? " open" : "");
-        flipBtn.setAttribute("aria-expanded", String(backsideOpen));
-        const flipLabel = document.createElement("span");
-        flipLabel.textContent = backsideOpen ? "收起背面 · 回到正面问题" : "翻看背面 · 答辩思路";
-        const flipHint = document.createElement("span");
-        flipHint.className = "flip-hint";
-        flipHint.innerHTML = '<span class="flip-hint-txt">' + (backsideOpen ? "收起" : "翻转") + "</span>" + CHEV_SVG;
-        flipBtn.append(flipLabel, flipHint);
-        flipRow.appendChild(flipBtn);
+        frontFlipBtn = document.createElement("button");
+        frontFlipBtn.type = "button";
+        frontFlipBtn.className = "flip-btn";
+        frontFlipBtn.setAttribute("aria-expanded", String(backsideOpen));
+        frontFlipBtn.innerHTML =
+          '<span class="flip-btn-main"><span class="flip-glyph" aria-hidden="true">↻</span><span>翻到背面 · 看答辩思路</span></span>' +
+          '<span class="flip-hint">点击翻面</span>';
+        flipRow.appendChild(frontFlipBtn);
 
         if (card.practice && hasPractice(deckData.reread)) {
           const start = document.createElement("button");
@@ -2106,34 +2309,57 @@
           start.onclick = () => setPractice(true, card.id);
           flipRow.appendChild(start);
         }
-        flipGroup.appendChild(flipRow);
+        frontFace.appendChild(flipRow);
+        frontFace.appendChild(buildCardActions());
 
-        const bsWrap = document.createElement("div");
-        bsWrap.className = "collapse-wrap" + (backsideOpen ? " open" : "");
-        bsWrap.setAttribute("aria-hidden", String(!backsideOpen));
-        const bsInner = document.createElement("div");
-        bsInner.className = "collapse-inner";
-        bsInner.inert = !backsideOpen;
-        const bsSlot = document.createElement("div");
-        bsSlot.className = "collapse-slot";
+        const frontHint = document.createElement("div");
+        frontHint.className = "front-foot-hint";
+        frontHint.textContent = "← 左滑稍后再看 · ↻ 点击翻面 · 右滑站得住 →";
+        frontFace.appendChild(frontHint);
 
-        const panel = document.createElement("section");
-        panel.className = "backside-panel";
-        panel.setAttribute("aria-label", "卡片背面答辩思路");
+        // Back Face (true 3D rotateY(180deg) physical reverse side)
+        backFace = document.createElement("section");
+        backFace.className = "card-face back";
+        backFace.setAttribute("aria-label", "卡片背面答辩思路");
+        backFace.inert = !backsideOpen;
+        backFace.setAttribute("aria-hidden", String(!backsideOpen));
 
-        const bsHead = document.createElement("div");
-        bsHead.className = "bs-head";
+        const backHead = document.createElement("div");
+        backHead.className = "back-head";
+        const backTop = document.createElement("div");
+        backTop.className = "back-top";
+        const backMeta = document.createElement("div");
+        backMeta.className = "back-top-meta";
         const bsBadge = document.createElement("span");
         bsBadge.className = "bs-badge";
         bsBadge.textContent = backside.role_badge || card.kicker;
-        bsHead.appendChild(bsBadge);
+        const backCounter = document.createElement("span");
+        backCounter.className = "back-counter";
+        backCounter.textContent = counterText;
+        backMeta.append(bsBadge, backCounter);
+
+        backFlipBtn = document.createElement("button");
+        backFlipBtn.type = "button";
+        backFlipBtn.className = "flip-btn-back";
+        backFlipBtn.setAttribute("aria-expanded", String(backsideOpen));
+        backFlipBtn.innerHTML = '<span class="flip-glyph" aria-hidden="true">↺</span><span>翻回正面</span>';
+        backTop.append(backMeta, backFlipBtn);
+        backHead.appendChild(backTop);
+
+        backRecapEl = document.createElement("p");
+        backRecapEl.className = "back-recap";
+        backHead.appendChild(backRecapEl);
+
         if (backside.work_context) {
           const bsRef = document.createElement("span");
           bsRef.className = "bs-ref";
           bsRef.textContent = backside.work_context;
-          bsHead.appendChild(bsRef);
+          backHead.appendChild(bsRef);
         }
-        panel.appendChild(bsHead);
+        backFace.appendChild(backHead);
+
+        const backBody = document.createElement("div");
+        backBody.className = "back-body";
 
         if (card.bridge && card.bridge.conclusion_c) {
           const bRev = document.createElement("div");
@@ -2141,7 +2367,7 @@
           bRev.innerHTML =
             '<span class="bs-sec-head">推演收束与跳步核查</span>' +
             '<p class="bs-fq">' + escapeHtml(card.bridge.conclusion_c) + "</p>";
-          panel.appendChild(bRev);
+          backBody.appendChild(bRev);
         }
 
         if (backside.verdict_30s) {
@@ -2150,7 +2376,7 @@
           s1.innerHTML =
             '<span class="bs-sec-head">01 · 30 秒破题口吻</span>' +
             '<p class="bs-verdict">' + escapeHtml(backside.verdict_30s) + "</p>";
-          panel.appendChild(s1);
+          backBody.appendChild(s1);
         }
 
         if (backside.argument_steps && backside.argument_steps.length) {
@@ -2168,7 +2394,7 @@
             ol.appendChild(li);
           });
           s2.append(head2, ol);
-          panel.appendChild(s2);
+          backBody.appendChild(s2);
         }
 
         if (backside.redline_guard) {
@@ -2177,7 +2403,7 @@
           s3.innerHTML =
             '<span class="bs-redline-head">03 · 退守边界与红线</span>' +
             '<p class="bs-redline-body">' + escapeHtml(backside.redline_guard) + "</p>";
-          panel.appendChild(s3);
+          backBody.appendChild(s3);
         }
 
         if (backside.follow_up_q || backside.follow_up_reply) {
@@ -2201,7 +2427,7 @@
             fBox.appendChild(fa);
           }
           s4.append(head4, fBox);
-          panel.appendChild(s4);
+          backBody.appendChild(s4);
         }
 
         if (backside.rewrite_options && backside.rewrite_options.length) {
@@ -2219,112 +2445,60 @@
             rw.appendChild(pill);
           });
           s5.append(head5, rw);
-          panel.appendChild(s5);
+          backBody.appendChild(s5);
         }
 
-        bsSlot.appendChild(panel);
-        bsInner.appendChild(bsSlot);
-        bsWrap.appendChild(bsInner);
-        flipGroup.appendChild(bsWrap);
-        el.appendChild(flipGroup);
+        if (oralBoxEl) backBody.appendChild(oralBoxEl);
+        backBody.appendChild(drawer);
+        backFace.appendChild(backBody);
+        backFace.appendChild(buildCardActions());
 
-        flipBtn.onclick = () => {
-          backsideOpen = !backsideOpen;
-          flipBtn.classList.toggle("open", backsideOpen);
-          flipBtn.setAttribute("aria-expanded", String(backsideOpen));
-          flipLabel.textContent = backsideOpen ? "收起背面 · 回到正面问题" : "翻看背面 · 答辩思路";
-          const hintTxt = flipHint.querySelector(".flip-hint-txt");
-          if (hintTxt) hintTxt.textContent = backsideOpen ? "收起" : "翻转";
-          bsWrap.classList.toggle("open", backsideOpen);
-          bsWrap.setAttribute("aria-hidden", String(!backsideOpen));
-          bsInner.inert = !backsideOpen;
+        const applyFlipState = (nextOpen, { moveFocus = false } = {}) => {
+          activeCancelDrag?.();
+          backsideOpen = Boolean(nextOpen);
+          flipper.classList.toggle("flipped", backsideOpen);
+          frontFace.inert = backsideOpen;
+          frontFace.setAttribute("aria-hidden", String(backsideOpen));
+          backFace.inert = !backsideOpen;
+          backFace.setAttribute("aria-hidden", String(!backsideOpen));
+          frontFlipBtn.setAttribute("aria-expanded", String(backsideOpen));
+          backFlipBtn.setAttribute("aria-expanded", String(backsideOpen));
           if (bridgeHintEl) bridgeHintEl.hidden = backsideOpen;
           syncBlindMask();
+          if (moveFocus) {
+            const targetBtn = backsideOpen ? backFlipBtn : frontFlipBtn;
+            targetBtn?.focus?.({ preventScroll: true });
+          }
         };
-      } else if (card.practice && hasPractice(deckData.reread)) {
-        const start = document.createElement("button");
-        start.type = "button";
-        start.className = "act primary";
-        start.textContent = "进入这道练习 · 看图与追问";
-        start.onclick = () => setPractice(true, card.id);
-        el.append(start);
-      }
 
-      const drawer = document.createElement("div");
-      drawer.className = "quote-drawer";
-      const dBtn = document.createElement("button");
-      dBtn.type = "button";
-      dBtn.className = "drawer-btn" + (drawerOpen ? " open" : "");
-      dBtn.setAttribute("aria-expanded", String(drawerOpen));
-      locatorEl = document.createElement("span");
-      const toggle = document.createElement("span");
-      toggle.className = "drawer-toggle";
-      toggle.innerHTML = '<span class="drawer-toggle-txt">' + (drawerOpen ? "收起" : "展开") + "</span>" + CHEV_SVG;
-      dBtn.append(locatorEl, toggle);
-      drawer.appendChild(dBtn);
-
-      const dWrap = document.createElement("div");
-      dWrap.className = "collapse-wrap" + (drawerOpen ? " open" : "");
-      dWrap.setAttribute("aria-hidden", String(!drawerOpen));
-      const dInner = document.createElement("div");
-      dInner.className = "collapse-inner";
-      dInner.inert = !drawerOpen;
-      const dSlot = document.createElement("div");
-      dSlot.className = "drawer-slot";
-
-      quoteTextEl = document.createElement("p");
-      quoteTextEl.className = "quote-text";
-      dSlot.appendChild(quoteTextEl);
-      if (card.bibliography) {
-        bibEl = document.createElement("div");
-        bibEl.className = "bib-box";
-        bibEl.textContent = "完整题录：" + card.bibliography;
-        dSlot.appendChild(bibEl);
+        frontFlipBtn.onclick = (e) => {
+          const fromKeyboard = e.detail === 0 || frontFlipBtn.matches(":focus-visible");
+          applyFlipState(true, { moveFocus: fromKeyboard });
+        };
+        backFlipBtn.onclick = (e) => {
+          const fromKeyboard = e.detail === 0 || backFlipBtn.matches(":focus-visible");
+          applyFlipState(false, { moveFocus: fromKeyboard });
+        };
+        activeFlipToggle = () => applyFlipState(!backsideOpen, { moveFocus: false });
+      } else {
+        if (oralBoxEl) frontFace.appendChild(oralBoxEl);
+        if (card.practice && hasPractice(deckData.reread)) {
+          const start = document.createElement("button");
+          start.type = "button";
+          start.className = "act primary";
+          start.textContent = "进入这道练习 · 看图与追问";
+          start.onclick = () => setPractice(true, card.id);
+          frontFace.appendChild(start);
+        }
+        frontFace.appendChild(drawer);
+        frontFace.appendChild(buildCardActions());
       }
-      if (card.impact_radar && card.impact_radar.total_paragraph_hits > 0) {
-        const rInfo = document.createElement("div");
-        rInfo.style.cssText = "margin-top:8px;font-size:12px;color:var(--accent);line-height:1.6";
-        rInfo.textContent = "反向影响雷达：牵动正文 " + card.impact_radar.total_paragraph_hits + " 处段落"
-          + (card.impact_radar.cross_chapter_hits > 0 ? "（含跨章 " + card.impact_radar.cross_chapter_hits + " 处）" : "")
-          + (card.impact_radar.affected_chapters && card.impact_radar.affected_chapters.length ? " · 涉及 " + card.impact_radar.affected_chapters.join("、") : "");
-        dSlot.appendChild(rInfo);
-      }
-      dInner.appendChild(dSlot);
-      dWrap.appendChild(dInner);
-      drawer.appendChild(dWrap);
-      el.appendChild(drawer);
 
       syncCrossTabView();
 
-      dBtn.onclick = () => {
-        drawerOpen = !drawerOpen;
-        dBtn.classList.toggle("open", drawerOpen);
-        dBtn.setAttribute("aria-expanded", String(drawerOpen));
-        const txt = toggle.querySelector(".drawer-toggle-txt");
-        if (txt) txt.textContent = drawerOpen ? "收起" : "展开";
-        dWrap.classList.toggle("open", drawerOpen);
-        dWrap.setAttribute("aria-hidden", String(!drawerOpen));
-        dInner.inert = !drawerOpen;
-      };
-
-      const acts = document.createElement("div");
-      acts.className = "card-actions";
-      [
-        { label: "稍后再看", cls: "act", fn: () => advance("skip", 1) },
-        { label: "记一句 · 口述", cls: "act primary", fn: () => openCaptureSheet(captureTargetForCard(card, currentActiveTab()), "card_response", { intent: "note" }) },
-        { label: "这里存疑", cls: "act danger", fn: () => openCaptureSheet(captureTargetForCard(card, currentActiveTab()), "card_response", { presetHint: "question_evidence", intent: "doubt" }) },
-        { label: "站得住 →", cls: "act", fn: () => advance("stand", 1) },
-      ].forEach((a) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = a.cls;
-        b.textContent = a.label;
-        b.onclick = a.fn;
-        acts.appendChild(b);
-      });
-      el.appendChild(acts);
-
-      stage.appendChild(el);
+      flipper.appendChild(frontFace);
+      if (backFace) flipper.appendChild(backFace);
+      stage.appendChild(wrap);
     }
 
     function openCaptureSheet(card, capMode, opts = {}) {
@@ -2796,10 +2970,15 @@
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.target?.closest?.('button, a, input, textarea, select, summary, [role="button"], [contenteditable]')) return;
       if (e.code === "Space") {
-        const flip = document.querySelector("#stage .flip-btn") || document.querySelector("#stage .drawer-btn");
-        if (flip) {
+        if (activeFlipToggle) {
           e.preventDefault();
-          flip.click();
+          activeFlipToggle();
+        } else {
+          const drawerBtn = document.querySelector("#stage .drawer-btn");
+          if (drawerBtn) {
+            e.preventDefault();
+            drawerBtn.click();
+          }
         }
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
