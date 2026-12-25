@@ -1018,14 +1018,15 @@
 
   <script type="module">
     import { hasPractice, mountPractice } from "./practice.js";
-    import { makeQueueFlusher, pullSnapshot, pushCapture, syncAssessments, verifyPrivate } from "./sync.js";
+    import { isValidSnapshotV2, makeQueueFlusher, pullSnapshot, pushCapture, syncAssessments, validateLiveSnapshotV2, verifyPrivate } from "./sync.js";
     const K_CFG = "rr_pwa_gh_cfg_v1";
-    const K_DECK = "rr_pwa_deck_cache_v1";
+    const K_DECK = "rr_pwa_deck_cache_v2";
     const K_QUEUE = "rr_pwa_capture_queue_v1";
     const K_REVIEW = "rr_pwa_review_stats_v1";
     const K_PALETTE = "rr_pwa_palette_v1";
 
     const HINTS = [
+      { id: "card_veto", label: "质疑 / 否决此卡" },
       { id: "new_idea", label: "新想法" },
       { id: "qualify_claim", label: "加限定" },
       { id: "counterexample", label: "提反例" },
@@ -1043,10 +1044,12 @@
     let practice = null;
     let initialCardId = null;
     let initialFollow = false;
-    let deckData = loadJson(K_DECK, null);
+    const cachedDeckRaw = loadJson(K_DECK, null);
+    let deckData = isValidSnapshotV2(cachedDeckRaw) ? cachedDeckRaw : null;
     let reviewLocal = loadJson(K_REVIEW, {});
-    let mode = "browse";
+    let mode = "focus";
     let deck = "all";
+    let committee = "all";
     let lens = "all";
     let selectedEncyKind = "all";
     let scale = "all";
@@ -1438,24 +1441,46 @@
     }
 
     function filteredCards() {
-      if (!deckData || !deckData.reread) return [];
+      if (!isValidSnapshotV2(deckData)) return [];
+      const retiredIds = new Set(Array.isArray(deckData.reread.retired_card_ids) ? deckData.reread.retired_card_ids : []);
+      const suspendedIds = new Set(Array.isArray(deckData.reread.suspended_card_ids) ? deckData.reread.suspended_card_ids : []);
+      const cardsAll = (deckData.reread.cards || []).filter((c) =>
+        !c.vetoed && c.retired !== true && c.suspended !== true && !retiredIds.has(c.id) && !suspendedIds.has(c.id));
+      if (mode === "focus") {
+        const focusIds = deckData.reread.today_focus_ids;
+        if (Array.isArray(focusIds) && focusIds.length) {
+          const byId = new Map(cardsAll.map((c) => [c.id, c]));
+          const focusList = focusIds.map((id) => byId.get(id)).filter(Boolean);
+          if (focusList.length) return focusList;
+        }
+        return cardsAll.filter((c) => c.deck !== "intake_oral" && c.deck !== "literature").slice(0, 6);
+      }
+      if (mode === "committee") {
+        let list = cardsAll.filter((c) => c.deck === "defense" || c.card_kind === "defense");
+        if (committee !== "all") list = list.filter((c) => c.committee_member === committee);
+        return list;
+      }
+      if (mode === "intake") {
+        return cardsAll.filter((c) => c.deck === "intake_oral" || c.card_kind === "intake_oral");
+      }
       if (mode === "deep_dive") {
         const topic = activeDeepDiveTopic();
         if (topic && Array.isArray(topic.card_ids) && topic.card_ids.length) {
           deepDiveId = topic.id;
-          const byId = new Map(deckData.reread.cards.map((c) => [c.id, c]));
+          const byId = new Map(cardsAll.map((c) => [c.id, c]));
           let ordered = topic.card_ids.map((id) => byId.get(id)).filter(Boolean);
           if (scale !== "all") ordered = ordered.filter((c) => c.scale === scale);
           return ordered;
         }
       }
-      let list = deckData.reread.cards.slice();
-      if (mode === "challenge") list = list.filter((c) => ["inference", "evidence", "wording", "defense"].includes(c.deck));
-      else if (mode === "changes") list = list.filter((c) => c.deck === "changes");
+      let list = cardsAll.slice();
+      if (mode === "challenge") list = list.filter((c) => ["argument", "defense", "inference", "evidence", "wording"].includes(c.deck));
+      else if (mode === "changes") list = list.filter((c) => c.deck === "intake_oral" || c.deck === "changes");
       else if (deck === "all" && lens === "all") {
-        list = list.filter((c) => c.deck !== "literature");
+        list = list.filter((c) => c.deck !== "literature" && c.deck !== "intake_oral");
       }
       if (deck !== "all") list = list.filter((c) => c.deck === deck);
+      if (deck === "defense" && committee !== "all") list = list.filter((c) => c.committee_member === committee);
       if (deck === "cross_chapter" && selectedEncyKind !== "all") {
         list = list.filter((c) => c.ency_kind === selectedEncyKind);
       }
@@ -1535,19 +1560,19 @@
       const modeItems = [
         {
           key: "mode:practice",
-          label: "答辩练习",
+          label: "对练",
           active: practicing,
           onClick: () => setPractice(true),
         },
-        ...deckData.reread.reading_modes.map((m) => ({
+        ...(deckData.reread.reading_modes || []).map((m) => ({
           key: "mode:" + m.id,
           label: m.label,
           active: mode === m.id,
           onClick: () => {
             clearUndoState();
             mode = m.id;
-            if (m.id === "changes" || m.id === "deep_dive") { deck = "all"; lens = "all"; selectedEncyKind = "all"; scale = "all"; }
-            else if (m.id === "challenge" && deck === "cross_chapter") { deck = "all"; selectedEncyKind = "all"; }
+            if (m.id !== "browse") { deck = "all"; lens = "all"; selectedEncyKind = "all"; scale = "all"; }
+            if (m.id !== "committee") committee = "all";
             if (m.id === "deep_dive") {
               const topics = deckData.reread.deep_dives || [];
               if (!topics.some((t) => t.id === deepDiveId)) deepDiveId = topics[0]?.id || null;
@@ -1560,28 +1585,41 @@
       ];
       syncStrip(mStrip, modeItems);
 
-      const deckItems = [{ id: "all", label: "全部卡包" }, ...deckData.reread.decks].map((d) => ({
-        key: "deck:" + d.id,
-        label: d.label + (d.count ? " " + d.count : ""),
-        active: deck === d.id,
-        onClick: () => {
-          clearUndoState();
-          deck = d.id;
-          if (d.id !== "inference") lens = "all";
-          selectedEncyKind = "all";
-          if (
-            mode === "deep_dive"
-            || (mode === "changes" && d.id !== "changes")
-            || (mode === "challenge" && !["inference", "evidence", "wording", "defense"].includes(d.id))
-          ) {
-            mode = "browse";
-          }
-          idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
-          cardEnterDir = "fade";
-          renderAll();
-        },
-      }));
-      syncStrip(dStrip, deckItems);
+      const members = deckData.reread.committee_members || [];
+      if (mode === "committee" && members.length) {
+        syncStrip(dStrip, [{ id: "all", name: "全部模拟评委（历史）" }, ...members].map((m) => ({
+          key: "committee:" + m.id,
+          label: m.name,
+          title: m.role || "",
+          active: committee === m.id,
+          onClick: () => {
+            clearUndoState();
+            committee = m.id;
+            idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        })));
+      } else if (mode === "browse") {
+        const deckItems = [{ id: "all", label: "全部核心卡" }, ...deckData.reread.decks].map((d) => ({
+          key: "deck:" + d.id,
+          label: (d.short || d.label) + (d.count ? " " + d.count : ""),
+          active: deck === d.id,
+          onClick: () => {
+            clearUndoState();
+            deck = d.id;
+            if (d.id !== "defense") committee = "all";
+            if (d.id !== "inference") lens = "all";
+            selectedEncyKind = "all";
+            idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        }));
+        syncStrip(dStrip, deckItems);
+      } else {
+        dStrip.replaceChildren();
+      }
 
       // Dynamic contextual strip: deep-dive topic selector, lens strip, or encyclopedia sub-filter strip
       const lenses = deckData.reread.cafa_lenses || [];
@@ -1590,7 +1628,21 @@
       if (selectedEncyKind !== "all" && !encyKinds.some((k) => k.id === selectedEncyKind)) {
         selectedEncyKind = "all";
       }
-      if (mode === "deep_dive" && topics.length) {
+      if (mode === "browse" && deck === "defense" && members.length) {
+        syncStrip(lStrip, [{ id: "all", name: "全部模拟评委（历史）" }, ...members].map((m) => ({
+          key: "committee-sub:" + m.id,
+          label: m.name,
+          title: m.role || "",
+          active: committee === m.id,
+          onClick: () => {
+            clearUndoState();
+            committee = m.id;
+            idx = 0; crossIdx = 0; activePicIdx = 0; backsideOpen = false; drawerOpen = false;
+            cardEnterDir = "fade";
+            renderAll();
+          },
+        })));
+      } else if (mode === "deep_dive" && topics.length) {
         const activeTopic = activeDeepDiveTopic();
         syncStrip(lStrip, topics.map((t) => ({
           key: "deep:" + t.id,
@@ -1652,7 +1704,7 @@
         lStrip.replaceChildren();
       }
 
-      if (mode !== "changes" && mode !== "deep_dive") {
+      if (mode === "browse") {
         syncStrip(sStrip, [{ id: "all", label: "全部尺度" }, ...deckData.reread.scales].map((s) => ({
           key: "scale:" + s.id,
           label: s.label,
@@ -2485,9 +2537,28 @@
           const s1 = document.createElement("div");
           s1.className = "bs-sec";
           s1.innerHTML =
-            '<span class="bs-sec-head">' + (isEncyIntro ? "01 · 一句话听懂" : "01 · 30 秒破题口吻") + "</span>" +
+            '<span class="bs-sec-head">01 · 30 秒正式口答定调</span>' +
             '<p class="bs-verdict">' + escapeHtml(backside.verdict_30s) + "</p>";
           backBody.appendChild(s1);
+        }
+
+        if (card.audience_effect) {
+          const ae = document.createElement("div");
+          ae.className = "bs-sec";
+          ae.innerHTML =
+            '<span class="bs-sec-head">观众生效与作品形态</span>' +
+            '<p class="bs-fa">' + escapeHtml(card.audience_effect) + "</p>";
+          backBody.appendChild(ae);
+        }
+
+        if (card.contrast_pair) {
+          const cp = document.createElement("div");
+          cp.className = "bs-sec";
+          cp.innerHTML =
+            '<span class="bs-sec-head">核心辨析（A ≠ B）</span>' +
+            '<p class="bs-fq">' + escapeHtml(card.contrast_pair.left + " ≠ " + card.contrast_pair.right) + "</p>" +
+            '<p class="bs-fa">' + escapeHtml(card.contrast_pair.diff) + "</p>";
+          backBody.appendChild(cp);
         }
 
         if (backside.argument_steps && backside.argument_steps.length) {
@@ -2539,24 +2610,6 @@
           }
           s4.append(head4, fBox);
           backBody.appendChild(s4);
-        }
-
-        if (backside.rewrite_options && backside.rewrite_options.length) {
-          const s5 = document.createElement("div");
-          s5.className = "bs-sec";
-          const head5 = document.createElement("span");
-          head5.className = "bs-sec-head";
-          head5.textContent = "克制版改写对照";
-          const rw = document.createElement("div");
-          rw.className = "bs-rewrites";
-          backside.rewrite_options.forEach((opt) => {
-            const pill = document.createElement("div");
-            pill.className = "bs-rewrite-pill";
-            pill.textContent = opt;
-            rw.appendChild(pill);
-          });
-          s5.append(head5, rw);
-          backBody.appendChild(s5);
         }
 
         if (oralBoxEl) backBody.appendChild(oralBoxEl);
@@ -2907,13 +2960,10 @@
           reportSyncFeedback(blockAfter);
           return;
         }
-        const localData = {
-          generated_at: snap.generated_at,
-          title: snap.thesis.title,
-          files: { readme_sha256: snap.files.readme.sha256 },
-          reread: snap.reread,
-          _origin: { destination: "local", repo: null, branch: null },
-        };
+        const localData = validateLiveSnapshotV2(snap);
+        if (!localData) {
+          throw new Error("本机实时卡包未通过 12-22 证据、版本与受限隔离校验，已拒绝载入。");
+        }
         saveJsonOrThrow(K_DECK, localData);
         clearUndoState();
         deckData = localData;
@@ -3023,6 +3073,9 @@
       const item = {
         schema_version: "thesis-reread-capture.v1",
         capture_id: "cap_" + crypto.randomUUID().replaceAll("-", ""),
+        origin_kind: "author_oral",
+        origin_channel: "mobile_pwa_author_input",
+        sensitivity: "standard",
         destination: frozenDest,
         created_at: now,
         source_device: "mobile-pwa",

@@ -41,14 +41,21 @@ function prefersReducedMotion() {
 
 export function hasPractice(reread) {
   const resources = reread?.practice;
+  if (reread?.snapshot_contract_version !== 2 || reread?.top_redlines_parsed !== true) return false;
   if (!Array.isArray(reread?.cards) || !Array.isArray(resources?.starter) || !resources.starter.length) return false;
-  const cards = reread.cards.filter((card) => card?.deck === "defense");
+  const retiredIds = new Set(Array.isArray(reread?.retired_card_ids) ? reread.retired_card_ids : []);
+  const suspendedIds = new Set(Array.isArray(reread?.suspended_card_ids) ? reread.suspended_card_ids : []);
+  const cards = reread.cards.filter((card) =>
+    Boolean(card?.practice) && card.retired !== true && card.suspended !== true &&
+    !retiredIds.has(card.id) && !suspendedIds.has(card.id));
+  if (!cards.length) return false;
   const ids = new Set(cards.map((card) => card.id));
+  const allIds = new Set(reread.cards.filter((card) => card && card.retired !== true && card.suspended !== true).map((card) => card.id));
   if (ids.size !== cards.length || !resources.starter.every((id) => ids.has(id))) return false;
-  return cards.every(({ id, title, practice: p }) =>
-    typeof id === "string" && typeof title === "string" && p && Object.hasOwn(GROUP_LABELS, p.group) &&
+  return cards.every(({ id, title, epistemic_tier: tier, practice: p }) =>
+    typeof id === "string" && typeof title === "string" && typeof tier === "string" && p && Object.hasOwn(GROUP_LABELS, p.group) &&
     [p.answer, p.follow, p.reply, p.basis, p.limit, p.point, p.label].every((s) => typeof s === "string" && s.trim()) &&
-    Array.isArray(p.links) && p.links.every((key) => ids.has(key)) &&
+    Array.isArray(p.links) && p.links.every((key) => allIds.has(key)) &&
     Array.isArray(p.pictures) && (p.group !== "picture" || p.pictures.length > 0) &&
     p.pictures.every((key) => resources.pictures?.[key]?.jpeg) &&
     Array.isArray(p.sources) && p.sources.every((key) => resources.references?.[key]?.url));
@@ -56,7 +63,11 @@ export function hasPractice(reread) {
 
 export function mountPractice(host, options) {
   const { reread, storageKey, onVoice, onRate, onCitation, onCase, onSource } = options;
-  const cards = reread.cards.filter((c) => c.deck === "defense" && c.practice);
+  const retiredIds = new Set(Array.isArray(reread?.retired_card_ids) ? reread.retired_card_ids : []);
+  const suspendedIds = new Set(Array.isArray(reread?.suspended_card_ids) ? reread.suspended_card_ids : []);
+  const cards = reread.cards.filter((c) =>
+    Boolean(c?.practice) && c.retired !== true && c.suspended !== true &&
+    !retiredIds.has(c.id) && !suspendedIds.has(c.id));
   const byId = new Map(cards.map((c) => [c.id, c]));
   const { pictures, references, starter } = reread.practice;
   const marks = new Map();
@@ -360,6 +371,11 @@ export function mountPractice(host, options) {
     if (reveal) answer.dataset.reveal = "true";
     answer.append(node("h2", "answerTitle", p.answer));
     if (pos.stage === 1) {
+      if (card.audience_effect) answer.append(section("观众生效与作品形态", card.audience_effect));
+      if (card.contrast_pair) {
+        const cp = card.contrast_pair;
+        answer.append(section("易混概念辨析（A ≠ B）", `${cp.left} ≠ ${cp.right}。区分：${cp.diff}`));
+      }
       answer.append(section("依据", p.basis), section("怎么解释", p.point), section("答到哪里为止", p.limit, "limit"));
     } else {
       answer.append(section("回应思路", p.reply));
@@ -488,7 +504,13 @@ export function mountPractice(host, options) {
     const batch = list(pos.group);
     const index = batch.findIndex((c) => c.id === card.id);
     const top = node("div", "top");
-    const stepLabel = (pos.stage >= 2 ? "继续追问" : GROUP_LABELS[p.group]) + " · " + p.topic;
+    const committeeTag = card.committee_member_name
+      ? (card.committee_context === "pre_defense_simulation_7" ? " · 答辩前模拟 · " : " · 评委 ") + card.committee_member_name
+      : "";
+    const tierTag = card.epistemic_label && card.epistemic_tier !== "primary_verified"
+      ? " · " + card.epistemic_label
+      : "";
+    const stepLabel = (pos.stage >= 2 ? "继续追问" : GROUP_LABELS[p.group]) + committeeTag + tierTag + " · " + p.topic;
     top.append(node("span", "eyebrow", stepLabel),
       node("span", "number", (index + 1) + " / " + batch.length));
     const body = node("article", "card");
